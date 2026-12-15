@@ -12,7 +12,7 @@ This repository accompanies the paper *"Suppressed, Not Erased? What Supervised 
 ### Released in This Repository
 - **`data/manifest.csv`** — One row for each of the 10,155 evaluation items across all 18 suites, with opaque stable identifiers, split and slice membership flags, language tags, natural cluster identifiers (3,109 Unseen-Core clusters; 2,792 Decontam-Core clusters), DUS cluster identifiers (105 suite-by-function strata across 952 items), coarse writer-family labels, upstream public benchmark mappings where derivable, and UTF-8 prompt SHA-256 digests.
 - **`data/records/<model>.csv`** — Item-level correctness (`tolerant`, `strict`), canonical action class (`tool_call`, `direct_answer`, `clarify`, `reject`, `invalid`), and 8-class error taxonomy labels across all 10,155 items for the 11 primary evaluated models plus `MiniCPM5-2B+Recovery`.
-- **`data/analyses/*.csv`** — Item-level binary (`0`/`1`) and categorical vectors for the paired Tool-vs.-CoT study (`688` items including the `2048`-token extended arm and the `60`-item Apple Silicon CoT slice), template-seen `WM-197` closed-think vs. open-think CoT and single-expression plan modes (`197` items), `Natural-1000` SFT and grammar-constraint ablations (`1,000` items across both cells), `Dev-678` quantization sensitivity (`678` items), all 13 staged inference interventions plus 1 exploratory arm (`s5_interventions.csv`), and cross-family LLM-judge audit verdicts (`yargic_verdicts.csv`).
+- **`data/analyses/*.csv`** — Item-level binary (`0`/`1`) and categorical vectors for the paired Tool-vs.-CoT study (`688` items including the `2048`-token extended arms of the three 1.7B–2.5B models and the `60`-item Apple Silicon CoT slice), zero-shot Daily Use Score records of the three untrained base models (`952` items), template-seen `WM-197` closed-think vs. open-think CoT and single-expression plan modes (`197` items), `Natural-1000` SFT and grammar-constraint ablations (`1,000` items across both cells), `Dev-678` quantization sensitivity (`678` items), all 13 staged inference interventions plus 1 exploratory arm (`s5_interventions.csv`), and cross-family LLM-judge audit verdicts (`yargic_verdicts.csv`).
 - **`data/summary/*.json`** — Model-level summaries that cannot be represented as per-item binary vectors: single-slot Apple Silicon Metal and T4 latency/memory profiles (`b2_latency_memory.json`), DUS regression gate inputs and verdicts (`dus_gates.json`), and top-8 linear selector recall curves (`a6_selector_recall.json`).
 - **`expected/paper_numbers.json`** — Reference values reported in the paper tables and text.
 - **`stats/` & `tests/`** — Self-contained Python statistical library (`stdlib + numpy` only), full verification runner (`stats/recompute.py`), standalone vector figure builder (`stats/figures.py`), and `unittest` suite (`tests/test_recompute.py`).
@@ -39,7 +39,7 @@ Only Python 3.10+ and `numpy` are required:
 pip install -r requirements.txt
 ```
 
-Recompute all 2,023 checked paper numbers (Tables 1–4, Appendix Tables A1–A4, 3,109-cluster Unseen-Core bootstraps, 105-cluster DUS bootstraps, pairwise exact McNemar matrices, and Holm/BH multiplicity adjustments):
+Recompute all 2,092 checked paper numbers (Tables 1–4, Appendix Tables A1–A4, 3,109-cluster Unseen-Core bootstraps, 105-cluster DUS bootstraps, pairwise exact McNemar matrices, and Holm/BH multiplicity adjustments):
 
 ```bash
 python stats/recompute.py
@@ -56,6 +56,12 @@ Optionally regenerate standalone vector SVG charts for all 7 empirical data figu
 ```bash
 python stats/figures.py --out-dir /tmp/paper_figures
 ```
+
+---
+
+## Scoring Version
+
+All `tolerant` / `strict` values, analyses and expected numbers in this release come from the final scorer used in the paper (it repairs the 740 Units gold calls with identical source and target units and implements the metric definitions of the Protocol section). Relative to the first public snapshot of this repository (7 December), 7,341 of the 121,860 item-level records change (107 `tolerant` and 7,259 `strict` flags, mostly Units items), so the records, the zero-shot Natural-1000 baselines, the Table 4 intervention pools, the DUS gate baseline (`85.44`) and the judge-audit verdicts are updated; the two `2048`-token CoT arms (`MiniCPM5-2B`, `Qwen3.5-2B`) and the zero-shot DUS records are new. Every pool of Table 4 Panel B is scored on the final gold set, the Out-of-sample 3,492 pool included.
 
 ---
 
@@ -114,22 +120,23 @@ python stats/figures.py --out-dir /tmp/paper_figures
 ### 2. `data/records/<model>.csv` (`12` files, `10,155` rows each)
 Files cover `DeepSeek-V4.1-Flash`, `Gemma-4-31B`, `Qwen3.5-9B`, `MiniCPM5-2B`, `MiniCPM5-2B+Recovery`, `LFM3-1.7B`, `Qwen3.5-2B`, `LFM3-1.7B-v3`, `Qwen3.5-0.8B`, `MiniCPM5-1B-Q5`, `MiniCPM5-1B-Q4`, and `FunctionGemma-270M`.
 - `item_id`: Matches `data/manifest.csv`.
-- `tolerant`: `1` if correct under primary unit-tolerant and parameter-keyword scoring, else `0`.
-- `strict`: `1` if correct under strict execution scoring, else `0`.
+- `tolerant`: `1` if correct under the paper's primary (Tolerant) metric, else `0`: execution equivalence on `tool_call` items (the 260 bare-number Units items ignore units) and multilingual keyword matching of parameter names/messages on annotated `clarify` items.
+- `strict`: `1` if correct under the secondary (Strict) metric, else `0`: execution equivalence with unit strings matched when present; annotated `clarify` items are checked on parameter names only.
 - `action`: Canonical predicted action (`tool_call`, `direct_answer`, `clarify`, `reject`, `invalid`).
 - `error_code`: Mutually exclusive 8-class taxonomy label when `tolerant = 0` (`wrong_tool`, `right_tool_wrong_args`, `clarify_instead_of_call`, `call_instead_of_clarify`, `wrong_clarify_param`, `reject_errors`, `invalid_json`, `engine_error`); empty string when `tolerant = 1`.
 
 ### 3. `data/analyses/*.csv`
-- **`a3_tool_vs_cot_688.csv` (`688` rows):** `item_id`, `regime` (`domain` `n=227` or `word_math` `n=461`), zero-shot tool-calling indicators (`zs_<model>_tol`, `zs_<model>_strict`), free-text CoT correctness at `1e-6` (`cot_<model>_ok`), `1%` relative tolerance (`cot_<model>_ok1pct`), and token-limit truncation (`cot_<model>_trunc`, including `LFM3-1.7B-2048`), plus 60-item Apple Silicon CoT indicators (`mac60_*`).
+- **`a3_tool_vs_cot_688.csv` (`688` rows):** `item_id`, `regime` (`domain` `n=227` or `word_math` `n=461`), zero-shot tool-calling indicators (`zs_<model>_tol`, `zs_<model>_strict`), free-text CoT correctness at `1e-6` (`cot_<model>_ok`), `1%` relative tolerance (`cot_<model>_ok1pct`), and token-limit truncation (`cot_<model>_trunc`; the same three columns exist for the `2048`-token extension arms `LFM3-1.7B-2048`, `MiniCPM5-2B-2048` and `Qwen3.5-2B-2048`), plus 60-item Apple Silicon CoT indicators (`mac60_*`).
 - **`a3_wm197_cot_modes.csv` (`197` rows):** `item_id` and `0`/`1` indicators (`_ok`, `_nofb` no-fallback parser, `_trunc` truncated) on template-seen `WM-197` for base CoT, closed-think SFT CoT, exploratory open-think SFT CoT, SFT tool calling, and standalone/hybrid constrained plan + solver execution.
 - **`a4_natural1000.csv` (`1,000` rows):** `item_id`, `gold_action`, Cell 1 grammar-constrained (`c1_<model>_strict`, `c1_<model>_tol`, `c1_<model>_fc`), zero-shot base (`zs_<model>_*`), and Cell 2 unconstrained (`c2_<model>_strict`, `c2_<model>_tol`, `c2_<model>_fc`, `c2_<model>_json_ok`, `c2_<model>_schema_ok`) binary indicators.
 - **`a5_quantization_dev678.csv` (`678` rows):** `item_id` (`478` `custom_dev` IDs + `200` opaque `valid-0001..0200` IDs), `in_f4_dev_478`, `is_tool_call`, and `F16` / `Q4KM-mixed` / `Q5KM-mixed` correctness and false-clarify indicators.
+- **`dus_zero_shot.csv` (`952` rows):** `item_id` of every unique Daily Use Score item and the `0`/`1` Tolerant correctness (`zs_<model>_tol`) of the untrained `MiniCPM5-2B`, `LFM3-1.7B` and `Qwen3.5-2B` base models (Q4_K_M, same system prompt and grammar as the SFT models), used for the zero-shot DUS rows and the SFT gain in the appendix.
 - **`s5_interventions.csv` (`33,045` rows):** Tidy paired binary records (`intervention_id,item_id,base_ok,cand_ok`) across all 13 pre-registered inference interventions and 1 exploratory arm reported in Table 4 Panel B and Figure 8.
 - **`yargic_verdicts.csv` (`763` rows):** Cross-family LLM-judge binary verdicts (`slice,model,item_id,judge,verdict`) across `general_300` (`300` `luna` + `241` `haiku`) and `clarify_150` (`150` `luna` + `72` `haiku`).
 
 ### 4. `data/summary/*.json`
 - **`b2_latency_memory.json`:** Single-slot Apple Silicon Metal latency (`warm_n97` and `all_n100`), quantized checkpoint sizes, `ps` RSS and indicative `time -l` physical peak footprints, pooled 688-item T4 latencies/speedups, and `WM-197` / `CoT-60` latency summaries.
-- **`dus_gates.json`:** DUS regression gate (`G1`–`G10`) numeric inputs and pass/fail verdicts against the `v3` baseline (`85.68`) and paired intervention baselines.
+- **`dus_gates.json`:** DUS regression gate (`G1`–`G10`) numeric inputs and pass/fail verdicts against the previous-generation `LFM3-1.7B-v3` baseline (DUS `85.44`) and paired intervention baselines.
 - **`a6_selector_recall.json`:** Linear selector `recall@K` (`K = 4, 6, 8, 10, 12`) over the `5,623` Unseen-Core `tool_call` items and per-model net selector error ceilings.
 
 ---

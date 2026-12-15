@@ -1,8 +1,8 @@
 {
-  "reference_v3_dus": 85.68,
+  "reference_v3_dus": 85.44,
   "vs_v3_reference": {
     "DeepSeek-V4.1-Flash": {
-      "base_dus": 85.68,
+      "base_dus": 85.44,
       "cand_dus": 95.32,
       "gates_passed": 9,
       "gates_total": 10,
@@ -25,9 +25,9 @@
         },
         "G4": {
           "pass": true,
-          "base_core_tools_acc": 53.65,
-          "cand_core_tools_acc": 88.58,
-          "diff_pp": 34.94
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 88.55,
+          "diff_pp": 35.18
         },
         "G5": {
           "pass": true,
@@ -52,14 +52,14 @@
         },
         "G10": {
           "pass": true,
-          "base_balanced_acc": 44.88,
-          "cand_balanced_acc": 83.06,
-          "diff_pp": 38.18
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 83.05,
+          "diff_pp": 38.27
         }
       }
     },
     "Gemma-4-31B": {
-      "base_dus": 85.68,
+      "base_dus": 85.44,
       "cand_dus": 94.9,
       "gates_passed": 9,
       "gates_total": 10,
@@ -82,9 +82,9 @@
         },
         "G4": {
           "pass": true,
-          "base_core_tools_acc": 53.65,
-          "cand_core_tools_acc": 80.07,
-          "diff_pp": 26.42
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 80.04,
+          "diff_pp": 26.66
         },
         "G5": {
           "pass": true,
@@ -109,15 +109,15 @@
         },
         "G10": {
           "pass": true,
-          "base_balanced_acc": 44.88,
-          "cand_balanced_acc": 77.05,
-          "diff_pp": 32.16
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 77.03,
+          "diff_pp": 32.25
         }
       }
     },
     "Qwen3.5-9B": {
-      "base_dus": 85.68,
-      "cand_dus": 90.31,
+      "base_dus": 85.44,
+      "cand_dus": 90.26,
       "gates_passed": 8,
       "gates_total": 10,
       "failed_gates": [
@@ -140,9 +140,9 @@
         },
         "G4": {
           "pass": true,
-          "base_core_tools_acc": 53.65,
-          "cand_core_tools_acc": 75.67,
-          "diff_pp": 22.03
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 75.61,
+          "diff_pp": 22.24
         },
         "G5": {
           "pass": false,
@@ -167,14 +167,14 @@
         },
         "G10": {
           "pass": true,
-          "base_balanced_acc": 44.88,
-          "cand_balanced_acc": 71.31,
-          "diff_pp": 26.43
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 71.3,
+          "diff_pp": 26.52
         }
       }
     },
     "MiniCPM5-2B": {
-      "base_dus": 85.68,
+      "base_dus": 85.44,
       "cand_dus": 86.65,
       "gates_passed": 9,
       "gates_total": 10,
@@ -197,9 +197,9 @@
         },
         "G4": {
           "pass": true,
-          "base_core_tools_acc": 53.65,
+          "base_core_tools_acc": 53.38,
           "cand_core_tools_acc": 57.29,
-          "diff_pp": 3.65
+          "diff_pp": 3.92
         },
         "G5": {
           "pass": false,
@@ -224,15 +224,15 @@
         },
         "G10": {
           "pass": true,
-          "base_balanced_acc": 44.88,
+          "base_balanced_acc": 44.78,
           "cand_balanced_acc": 61.03,
-          "diff_pp": 16.15
+          "diff_pp": 16.25
         }
       }
     },
     "LFM3-1.7B": {
-      "base_dus": 85.68,
-      "cand_dus": 87.2,
+      "base_dus": 85.44,
+      "cand_dus": 87.03,
       "gates_passed": 8,
       "gates_total": 10,
       "failed_gates": [
@@ -255,9 +255,9 @@
         },
         "G4": {
           "pass": true,
-          "base_core_tools_acc": 53.65,
-          "cand_core_tools_acc": 57.89,
-          "diff_pp": 4.24
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 57.68,
+          "diff_pp": 4.3
         },
         "G5": {
           "pass": false,
@@ -282,15 +282,15 @@
         },
         "G10": {
           "pass": true,
-          "base_balanced_acc": 44.88,
-          "cand_balanced_acc": 61.12,
-          "diff_pp": 16.24
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 61.05,
+          "diff_pp": 16.27
         }
       }
     },
     "Qwen3.5-2B": {
-      "base_dus": 85.68,
-      "cand_dus": 87.66,
+      "base_dus": 85.44,
+      "cand_dus": 87.48,
       "gates_passed": 8,
       "gates_total": 10,
       "failed_gates": [
@@ -313,9 +313,9 @@
         },
         "G4": {
           "pass": false,
-          "base_core_tools_acc": 53.65,
-          "cand_core_tools_acc": 49.91,
-          "diff_pp": -3.74
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 49.73,
+          "diff_pp": -3.65
         },
         "G5": {
           "pass": true,
@@ -340,15 +340,15 @@
         },
         "G10": {
           "pass": true,
-          "base_balanced_acc": 44.88,
-          "cand_balanced_acc": 58.38,
-          "diff_pp": 13.5
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 58.33,
+          "diff_pp": 13.55
         }
       }
     },
     "Qwen3.5-0.8B": {
-      "base_dus": 85.68,
-      "cand_dus": 82.8,
+      "base_dus": 85.44,
+      "cand_dus": 82.74,
       "gates_passed": 5,
       "gates_total": 10,
       "failed_gates": [
@@ -374,9 +374,9 @@
         },
         "G4": {
           "pass": false,
-          "base_core_tools_acc": 53.65,
-          "cand_core_tools_acc": 40.17,
-          "diff_pp": -13.48
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 40.14,
+          "diff_pp": -13.24
         },
         "G5": {
           "pass": false,
@@ -401,15 +401,15 @@
         },
         "G10": {
           "pass": false,
-          "base_balanced_acc": 44.88,
-          "cand_balanced_acc": 41.51,
-          "diff_pp": -3.37
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 41.5,
+          "diff_pp": -3.28
         }
       }
     },
     "MiniCPM5-1B-Q5": {
-      "base_dus": 85.68,
-      "cand_dus": 76.15,
+      "base_dus": 85.44,
+      "cand_dus": 75.91,
       "gates_passed": 5,
       "gates_total": 10,
       "failed_gates": [
@@ -435,9 +435,9 @@
         },
         "G4": {
           "pass": false,
-          "base_core_tools_acc": 53.65,
-          "cand_core_tools_acc": 37.12,
-          "diff_pp": -16.53
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 36.88,
+          "diff_pp": -16.5
         },
         "G5": {
           "pass": false,
@@ -462,15 +462,15 @@
         },
         "G10": {
           "pass": true,
-          "base_balanced_acc": 44.88,
-          "cand_balanced_acc": 51.12,
-          "diff_pp": 6.24
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 51.03,
+          "diff_pp": 6.25
         }
       }
     },
     "MiniCPM5-1B-Q4": {
-      "base_dus": 85.68,
-      "cand_dus": 73.43,
+      "base_dus": 85.44,
+      "cand_dus": 73.19,
       "gates_passed": 5,
       "gates_total": 10,
       "failed_gates": [
@@ -496,9 +496,9 @@
         },
         "G4": {
           "pass": false,
-          "base_core_tools_acc": 53.65,
-          "cand_core_tools_acc": 36.31,
-          "diff_pp": -17.33
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 36.07,
+          "diff_pp": -17.3
         },
         "G5": {
           "pass": false,
@@ -523,15 +523,15 @@
         },
         "G10": {
           "pass": true,
-          "base_balanced_acc": 44.88,
-          "cand_balanced_acc": 51.68,
-          "diff_pp": 6.8
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 51.59,
+          "diff_pp": 6.81
         }
       }
     },
     "FunctionGemma-270M": {
-      "base_dus": 85.68,
-      "cand_dus": 56.69,
+      "base_dus": 85.44,
+      "cand_dus": 56.45,
       "gates_passed": 2,
       "gates_total": 10,
       "failed_gates": [
@@ -560,9 +560,9 @@
         },
         "G4": {
           "pass": false,
-          "base_core_tools_acc": 53.65,
-          "cand_core_tools_acc": 17.45,
-          "diff_pp": -36.19
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 17.21,
+          "diff_pp": -36.16
         },
         "G5": {
           "pass": false,
@@ -587,17 +587,17 @@
         },
         "G10": {
           "pass": false,
-          "base_balanced_acc": 44.88,
-          "cand_balanced_acc": 12.76,
-          "diff_pp": -32.12
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 12.68,
+          "diff_pp": -32.11
         }
       }
     }
   },
   "intervention_comparisons": {
     "1b_q5km_mixed_vs_1b_q4": {
-      "base_dus": 73.43,
-      "cand_dus": 76.15,
+      "base_dus": 73.19,
+      "cand_dus": 75.91,
       "gates_passed": 10,
       "gates_total": 10,
       "failed_gates": [],
@@ -617,8 +617,8 @@
         },
         "G4": {
           "pass": true,
-          "base_core_tools_acc": 36.31,
-          "cand_core_tools_acc": 37.12,
+          "base_core_tools_acc": 36.07,
+          "cand_core_tools_acc": 36.88,
           "diff_pp": 0.81
         },
         "G5": {
@@ -644,8 +644,8 @@
         },
         "G10": {
           "pass": true,
-          "base_balanced_acc": 51.68,
-          "cand_balanced_acc": 51.12,
+          "base_balanced_acc": 51.59,
+          "cand_balanced_acc": 51.03,
           "diff_pp": -0.56
         }
       }

@@ -42,7 +42,7 @@ general_300,MiniCPM5-2B,gsmplus-0431,luna,0
 general_300,MiniCPM5-2B,karsit-0222,luna,0
 general_300,MiniCPM5-2B,g04-0262,luna,1
 general_300,MiniCPM5-2B,karsit-0724,luna,1
-general_300,MiniCPM5-2B,birim-0955,luna,0
+general_300,MiniCPM5-2B,birim-0955,luna,1
 general_300,MiniCPM5-2B,gsmplus-0393,luna,1
 general_300,MiniCPM5-2B,f4c-0067,luna,1
 general_300,MiniCPM5-2B,karsit-0033,luna,1
@@ -80,9 +80,9 @@ general_300,LFM3-1.7B,soru-1092,luna,0
 general_300,LFM3-1.7B,gsmplus-0054,luna,1
 general_300,LFM3-1.7B,karsit-0588,luna,1
 general_300,LFM3-1.7B,taze-0052,luna,1
-general_300,LFM3-1.7B,birim-0627,luna,0
+general_300,LFM3-1.7B,birim-0627,luna,1
 general_300,LFM3-1.7B,g04-0079,luna,1
-general_300,LFM3-1.7B,birim-0119,luna,0
+general_300,LFM3-1.7B,birim-0119,luna,1
 general_300,LFM3-1.7B,bosluk-0163,luna,1
 general_300,LFM3-1.7B,taze-0078,luna,0
 general_300,LFM3-1.7B,soru-0755,luna,1
@@ -146,7 +146,7 @@ general_300,Qwen3.5-2B,msym-0168,luna,1
 general_300,Qwen3.5-2B,soru-1020,luna,1
 general_300,Qwen3.5-2B,tot-0122,luna,0
 general_300,Qwen3.5-2B,f4d-0054,luna,1
-general_300,Qwen3.5-2B,birim-0430,luna,0
+general_300,Qwen3.5-2B,birim-0430,luna,1
 general_300,Qwen3.5-2B,karar-0322,luna,1
 general_300,Qwen3.5-2B,karar-0689,luna,0
 general_300,Qwen3.5-0.8B,soru-1161,luna,0
@@ -171,9 +171,9 @@ general_300,Qwen3.5-0.8B,gsmplus-0160,luna,0
 general_300,Qwen3.5-0.8B,tot-0253,luna,1
 general_300,Qwen3.5-0.8B,gsm1k-0294,luna,0
 general_300,Qwen3.5-0.8B,soru-0647,luna,0
-general_300,Qwen3.5-0.8B,birim-0699,luna,0
+general_300,Qwen3.5-0.8B,birim-0699,luna,1
 general_300,Qwen3.5-0.8B,soru-0644,luna,0
-general_300,Qwen3.5-0.8B,birim-0985,luna,0
+general_300,Qwen3.5-0.8B,birim-0985,luna,1
 general_300,Qwen3.5-0.8B,taze-0320,luna,0
 general_300,Qwen3.5-0.8B,birim-0989,luna,1
 general_300,Qwen3.5-0.8B,gsmplus-0704,luna,0
@@ -190,7 +190,7 @@ general_300,Qwen3.5-0.8B,umwp-0492,luna,1
 general_300,Qwen3.5-0.8B,gunluk-0179,luna,1
 general_300,Qwen3.5-0.8B,soru-1262,luna,1
 general_300,Qwen3.5-0.8B,soru-0223,luna,1
-general_300,Qwen3.5-0.8B,birim-0288,luna,0
+general_300,Qwen3.5-0.8B,birim-0288,luna,1
 general_300,Qwen3.5-0.8B,gunluk-0356,luna,1
 general_300,Qwen3.5-0.8B,umwp-0016,luna,1
 general_300,Qwen3.5-0.8B,gsmplus-0355,luna,0
@@ -215,7 +215,7 @@ general_300,MiniCPM5-1B-Q4,tot-0031,luna,1
 general_300,MiniCPM5-1B-Q4,birim-0224,luna,0
 general_300,MiniCPM5-1B-Q4,karsit-0699,luna,1
 general_300,MiniCPM5-1B-Q4,soru-0635,luna,1
-general_300,MiniCPM5-1B-Q4,birim-0525,luna,0
+general_300,MiniCPM5-1B-Q4,birim-0525,luna,1
 general_300,MiniCPM5-1B-Q4,karsit-0669,luna,0
 general_300,MiniCPM5-1B-Q4,umwp-0059,luna,1
 general_300,MiniCPM5-1B-Q4,gsmplus-0404,luna,0
@@ -240,7 +240,7 @@ general_300,MiniCPM5-1B-Q4,birim-0391,luna,0
 general_300,MiniCPM5-1B-Q4,msym-0703,luna,0
 general_300,MiniCPM5-1B-Q4,gsm1k-0230,luna,0
 general_300,MiniCPM5-1B-Q4,msym-0735,luna,0
-general_300,MiniCPM5-1B-Q4,birim-0613,luna,0
+general_300,MiniCPM5-1B-Q4,birim-0613,luna,1
 general_300,MiniCPM5-1B-Q4,karsit-0888,luna,1
 general_300,MiniCPM5-1B-Q4,bosluk-0056,luna,0
 general_300,MiniCPM5-1B-Q4,umwp-0242,luna,1
@@ -260,7 +260,7 @@ general_300,FunctionGemma-270M,msym-0726,luna,0
 general_300,FunctionGemma-270M,gsmplus-0457,luna,0
 general_300,FunctionGemma-270M,msym-0372,luna,0
 general_300,FunctionGemma-270M,tot-0037,luna,0
-general_300,FunctionGemma-270M,birim-0741,luna,0
+general_300,FunctionGemma-270M,birim-0741,luna,1
 general_300,FunctionGemma-270M,g04-0378,luna,1
 general_300,FunctionGemma-270M,birim-0122,luna,0
 general_300,FunctionGemma-270M,tot-0267,luna,1

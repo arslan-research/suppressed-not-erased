@@ -71,7 +71,7 @@
   "per_model_ceiling": {
     "DeepSeek-V4.1-Flash": {
       "n_total": 6627,
-      "n_wrong": 711,
+      "n_wrong": 712,
       "selector_miss_wrong": 16,
       "wrong_tool_due_to_selector": 12,
       "selector_net_ceiling_pp": 0.24,
@@ -79,7 +79,7 @@
     },
     "Gemma-4-31B": {
       "n_total": 6627,
-      "n_wrong": 1174,
+      "n_wrong": 1175,
       "selector_miss_wrong": 15,
       "wrong_tool_due_to_selector": 9,
       "selector_net_ceiling_pp": 0.23,
@@ -87,7 +87,7 @@
     },
     "Qwen3.5-9B": {
       "n_total": 6627,
-      "n_wrong": 1419,
+      "n_wrong": 1422,
       "selector_miss_wrong": 17,
       "wrong_tool_due_to_selector": 14,
       "selector_net_ceiling_pp": 0.26,
@@ -103,7 +103,7 @@
     },
     "LFM3-1.7B": {
       "n_total": 6627,
-      "n_wrong": 2263,
+      "n_wrong": 2270,
       "selector_miss_wrong": 24,
       "wrong_tool_due_to_selector": 21,
       "selector_net_ceiling_pp": 0.36,
@@ -111,7 +111,7 @@
     },
     "Qwen3.5-2B": {
       "n_total": 6627,
-      "n_wrong": 2627,
+      "n_wrong": 2633,
       "selector_miss_wrong": 25,
       "wrong_tool_due_to_selector": 23,
       "selector_net_ceiling_pp": 0.38,
@@ -119,7 +119,7 @@
     },
     "LFM3-1.7B-v3": {
       "n_total": 6627,
-      "n_wrong": 2745,
+      "n_wrong": 2754,
       "selector_miss_wrong": 25,
       "wrong_tool_due_to_selector": 17,
       "selector_net_ceiling_pp": 0.38,
@@ -127,7 +127,7 @@
     },
     "Qwen3.5-0.8B": {
       "n_total": 6627,
-      "n_wrong": 3333,
+      "n_wrong": 3334,
       "selector_miss_wrong": 24,
       "wrong_tool_due_to_selector": 24,
       "selector_net_ceiling_pp": 0.36,
@@ -135,7 +135,7 @@
     },
     "MiniCPM5-1B-Q5": {
       "n_total": 6627,
-      "n_wrong": 3471,
+      "n_wrong": 3479,
       "selector_miss_wrong": 24,
       "wrong_tool_due_to_selector": 21,
       "selector_net_ceiling_pp": 0.36,
@@ -143,7 +143,7 @@
     },
     "MiniCPM5-1B-Q4": {
       "n_total": 6627,
-      "n_wrong": 3543,
+      "n_wrong": 3551,
       "selector_miss_wrong": 24,
       "wrong_tool_due_to_selector": 19,
       "selector_net_ceiling_pp": 0.36,
@@ -151,7 +151,7 @@
     },
     "FunctionGemma-270M": {
       "n_total": 6627,
-      "n_wrong": 5087,
+      "n_wrong": 5095,
       "selector_miss_wrong": 25,
       "wrong_tool_due_to_selector": 20,
       "selector_net_ceiling_pp": 0.38,

@@ -63,6 +63,9 @@ ERROR_CODES_8: tuple[str, ...] = (
 )
 
 CORE_LANGS_6: tuple[str, ...] = ("en", "es", "de", "fr", "it", "ar")
+
+# component keys of the builder/analysis files (Turkish internal names) -> keys of stats_lib.compute_dus_and_bootstrap
+_ZS_COMP_MAP = {"karar": "decision", "taze": "fresh", "birim_cevirme": "units_conv", "kisa": "short", "cok_tur": "multiturn", "kapsama": "coverage"}
 CUSTOM_F4_SUITES: frozenset[str] = frozenset({"karsit", "f4b", "f4c", "f4d", "gunluk"})
 
 
@@ -330,6 +333,29 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
             check(f"{tag}.{fld}", got_p[fld], exp_p[fld])
 
     # ------------------------------------------------------------------
+    # 3b. Zero-shot DUS (untrained base models on the 952 DUS items) and the SFT gain
+    # ------------------------------------------------------------------
+    zs_rows = _read_csv(data_dir / "analyses" / "dus_zero_shot.csv")
+    zs_exp = expected["dus_zero_shot"]
+    zs_tol: dict[str, dict[str, int]] = {}
+    for m_name in zs_exp:
+        zs_tol[f"zero-shot {m_name}"] = {r["item_id"]: int(r[f"zs_{m_name}_tol"]) for r in zs_rows}
+    zs_pool = {m_name: tol_by_model[m_name] for m_name in zs_exp}
+    zs_pool.update(zs_tol)
+    zs_summary, zs_draws = SL.compute_dus_and_bootstrap(manifest, zs_pool, n_boot=b_dus, seed=seed)
+    for m_name, ze in zs_exp.items():
+        zk = f"zero-shot {m_name}"
+        check(f"dus_zero_shot.{m_name}.dus", zs_summary[zk]["dus"], ze["zero_shot_dus"])
+        check(f"dus_zero_shot.{m_name}.dus_ci95", zs_summary[zk]["dus_ci95"], ze["zero_shot_dus_ci95"])
+        for ck, cv in ze["zero_shot_components"].items():
+            check(f"dus_zero_shot.{m_name}.comp.{ck}", zs_summary[zk]["components"][_ZS_COMP_MAP[ck]], cv)
+        check(f"dus_zero_shot.{m_name}.sft_dus", zs_summary[m_name]["dus"], ze["sft_dus"])
+        gain = SL.pairwise_dus_matrix([m_name, zk], zs_summary, zs_draws)[0]
+        check(f"dus_zero_shot.{m_name}.gain_pp", gain["diff_pp"], ze["gain_pp"])
+        check(f"dus_zero_shot.{m_name}.gain_ci95_pp", gain["ci95_pp"], ze["gain_ci95_pp"])
+        check(f"dus_zero_shot.{m_name}.gain_p_boot", gain["p_boot"], ze["gain_p_boot"])
+
+    # ------------------------------------------------------------------
     # 4. Appendix Table A1 (18x11 per-suite) & Table A2 (Language)
     # ------------------------------------------------------------------
     ua_by_suite: dict[str, list[dict]] = defaultdict(list)
@@ -471,52 +497,66 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
                 me["word_zeroshot_tool_tol"],
             )
 
-    # LFM3-1.7B vs CoT-2048 extended arm
-    me_2048 = t3a_exp["LFM3-1.7B_vs_CoT-2048"]
-    lfm_dom_t = [tol_by_model["LFM3-1.7B"][r["item_id"]] for r in a3_dom]
-    lfm_dom_c2 = [int(r["cot_LFM3-1.7B-2048_ok"]) for r in a3_dom]
-    lfm_w_t = [tol_by_model["LFM3-1.7B"][r["item_id"]] for r in a3_word]
-    lfm_w_c2 = [int(r["cot_LFM3-1.7B-2048_ok"]) for r in a3_word]
-    check(
-        "table3a.LFM3_CoT2048.all_cot_2048",
-        _acc([int(r["cot_LFM3-1.7B-2048_ok"]) for r in a3_rows]),
-        me_2048["all_cot_2048"],
-    )
-    check("table3a.LFM3_CoT2048.domain_cot_2048", _acc(lfm_dom_c2), me_2048["domain_cot_2048"])
-    check(
-        "table3a.LFM3_CoT2048.domain_cot_2048_1pct",
-        _acc([int(r["cot_LFM3-1.7B-2048_ok1pct"]) for r in a3_dom]),
-        me_2048["domain_cot_2048_1pct"],
-    )
-    check(
-        "table3a.LFM3_CoT2048.domain_delta_pp",
-        SL.paired_item_bootstrap(lfm_dom_c2, lfm_dom_t, n_boot=b_item, seed=seed)["diff_pp"],
-        me_2048["domain_delta_pp"],
-    )
-    check(
-        "table3a.LFM3_CoT2048.domain_p_mcnemar",
-        SL.mcnemar_exact(
-            sum(t == 1 and c == 0 for t, c in zip(lfm_dom_t, lfm_dom_c2)),
-            sum(t == 0 and c == 1 for t, c in zip(lfm_dom_t, lfm_dom_c2)),
-        ),
-        me_2048["domain_p_mcnemar"],
-    )
-    check("table3a.LFM3_CoT2048.word_cot_2048", _acc(lfm_w_c2), me_2048["word_cot_2048"])
-    check(
-        "table3a.LFM3_CoT2048.word_delta_pp",
-        SL.paired_item_bootstrap(lfm_w_c2, lfm_w_t, n_boot=b_item, seed=seed)["diff_pp"],
-        me_2048["word_delta_pp"],
-    )
-    check(
-        "table3a.LFM3_CoT2048.trunc_pct_1024",
-        _acc([int(r["cot_LFM3-1.7B_trunc"]) for r in a3_rows]),
-        me_2048["trunc_pct_1024"],
-    )
-    check(
-        "table3a.LFM3_CoT2048.trunc_pct_2048",
-        _acc([int(r["cot_LFM3-1.7B-2048_trunc"]) for r in a3_rows]),
-        me_2048["trunc_pct_2048"],
-    )
+    # Extended 2048-token CoT arms (LFM3-1.7B, MiniCPM5-2B, Qwen3.5-2B)
+    for arm_key, tool_m, cot_fam, tag in (
+        ("LFM3-1.7B_vs_CoT-2048", "LFM3-1.7B", "LFM3-1.7B", "LFM3_CoT2048"),
+        ("MiniCPM5-2B_vs_CoT-2048", "MiniCPM5-2B", "MiniCPM5-2B", "MiniCPM5_2B_CoT2048"),
+        ("Qwen3.5-2B_vs_CoT-2048", "Qwen3.5-2B", "Qwen3.5-2B", "Qwen3_5_2B_CoT2048"),
+    ):
+        me_2048 = t3a_exp[arm_key]
+        arm_dom_t = [tol_by_model[tool_m][r["item_id"]] for r in a3_dom]
+        arm_dom_c2 = [int(r[f"cot_{cot_fam}-2048_ok"]) for r in a3_dom]
+        arm_w_t = [tol_by_model[tool_m][r["item_id"]] for r in a3_word]
+        arm_w_c2 = [int(r[f"cot_{cot_fam}-2048_ok"]) for r in a3_word]
+        check(f"table3a.{tag}.all_sft_tool_tol", _acc([tol_by_model[tool_m][r["item_id"]] for r in a3_rows]), me_2048["all_sft_tool_tol"])
+        check(f"table3a.{tag}.all_cot_2048", _acc([int(r[f"cot_{cot_fam}-2048_ok"]) for r in a3_rows]), me_2048["all_cot_2048"])
+        check(f"table3a.{tag}.domain_sft_tool_tol", _acc(arm_dom_t), me_2048["domain_sft_tool_tol"])
+        check(f"table3a.{tag}.domain_cot_2048", _acc(arm_dom_c2), me_2048["domain_cot_2048"])
+        check(
+            f"table3a.{tag}.domain_cot_2048_1pct",
+            _acc([int(r[f"cot_{cot_fam}-2048_ok1pct"]) for r in a3_dom]),
+            me_2048["domain_cot_2048_1pct"],
+        )
+        check(
+            f"table3a.{tag}.domain_delta_pp",
+            SL.paired_item_bootstrap(arm_dom_c2, arm_dom_t, n_boot=b_item, seed=seed)["diff_pp"],
+            me_2048["domain_delta_pp"],
+        )
+        check(
+            f"table3a.{tag}.domain_p_mcnemar",
+            SL.mcnemar_exact(
+                sum(t == 1 and c == 0 for t, c in zip(arm_dom_t, arm_dom_c2)),
+                sum(t == 0 and c == 1 for t, c in zip(arm_dom_t, arm_dom_c2)),
+            ),
+            me_2048["domain_p_mcnemar"],
+        )
+        check(f"table3a.{tag}.word_sft_tool_tol", _acc(arm_w_t), me_2048["word_sft_tool_tol"])
+        check(f"table3a.{tag}.word_cot_2048", _acc(arm_w_c2), me_2048["word_cot_2048"])
+        check(
+            f"table3a.{tag}.word_delta_pp",
+            SL.paired_item_bootstrap(arm_w_c2, arm_w_t, n_boot=b_item, seed=seed)["diff_pp"],
+            me_2048["word_delta_pp"],
+        )
+        check(
+            f"table3a.{tag}.trunc_pct_1024",
+            _acc([int(r[f"cot_{cot_fam}_trunc"]) for r in a3_rows]),
+            me_2048["trunc_pct_1024"],
+        )
+        check(
+            f"table3a.{tag}.trunc_pct_2048",
+            _acc([int(r[f"cot_{cot_fam}-2048_trunc"]) for r in a3_rows]),
+            me_2048["trunc_pct_2048"],
+        )
+        check(
+            f"table3a.{tag}.domain_trunc_pct_1024",
+            _acc([int(r[f"cot_{cot_fam}_trunc"]) for r in a3_dom]),
+            me_2048["domain_trunc_pct_1024"],
+        )
+        check(
+            f"table3a.{tag}.domain_trunc_pct_2048",
+            _acc([int(r[f"cot_{cot_fam}-2048_trunc"]) for r in a3_dom]),
+            me_2048["domain_trunc_pct_2048"],
+        )
 
     for ref_m, ref_exp in expected["table3_tool_only_refs_688"].items():
         check(

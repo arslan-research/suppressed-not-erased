@@ -87,6 +87,33 @@ class TestDataSchemaIntegrity(unittest.TestCase):
                     self.assertNotEqual(r["error_code"], "", msg=f"{rf.name}:{r['item_id']}")
 
 
+class TestAnalysesSchema(unittest.TestCase):
+    def _rows(self, name: str) -> list[dict]:
+        with open(REPO_ROOT / "data" / "analyses" / name, encoding="utf-8", newline="") as fh:
+            return list(csv.DictReader(fh))
+
+    def test_zero_shot_dus_and_cot2048_columns(self) -> None:
+        zs = self._rows("dus_zero_shot.csv")
+        self.assertEqual(len(zs), 952)
+        self.assertEqual(len({r["item_id"] for r in zs}), 952)
+        for r in zs:
+            for col in ("zs_MiniCPM5-2B_tol", "zs_LFM3-1.7B_tol", "zs_Qwen3.5-2B_tol"):
+                self.assertIn(r[col], ("0", "1"))
+        a3 = self._rows("a3_tool_vs_cot_688.csv")
+        self.assertEqual(len(a3), 688)
+        for fam in ("LFM3-1.7B", "MiniCPM5-2B", "Qwen3.5-2B"):
+            for suffix in ("_ok", "_ok1pct", "_trunc"):
+                self.assertIn(f"cot_{fam}-2048{suffix}", a3[0])
+                self.assertTrue(all(r[f"cot_{fam}-2048{suffix}"] in ("0", "1") for r in a3))
+
+    def test_interventions_and_judge_tables(self) -> None:
+        s5 = self._rows("s5_interventions.csv")
+        self.assertEqual(len({r["intervention_id"] for r in s5}), 14)
+        self.assertTrue(all(r["base_ok"] in ("0", "1") and r["cand_ok"] in ("0", "1") for r in s5))
+        yj = self._rows("yargic_verdicts.csv")
+        self.assertTrue(all(r["verdict"] in ("0", "1") and r["judge"] in ("luna", "haiku") for r in yj))
+
+
 class TestStatsLibPrimitives(unittest.TestCase):
     def test_mcnemar_exact_and_large_discordant(self) -> None:
         self.assertEqual(SL.mcnemar_exact(0, 0), 1.0)
