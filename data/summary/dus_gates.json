@@ -592,6 +592,64 @@
           "diff_pp": -32.11
         }
       }
+    },
+    "LFM3-1.7B+Recovery": {
+      "base_dus": 85.44,
+      "cand_dus": 87.03,
+      "gates_passed": 8,
+      "gates_total": 10,
+      "failed_gates": [
+        "G3",
+        "G5"
+      ],
+      "gates": {
+        "G1": {
+          "pass": true
+        },
+        "G2": {
+          "pass": true,
+          "base_fc_dus_pct": 3.0,
+          "cand_fc_dus_pct": 2.53
+        },
+        "G3": {
+          "pass": false,
+          "base_fc_core_pct": 0.62,
+          "cand_fc_core_pct": 1.74
+        },
+        "G4": {
+          "pass": true,
+          "base_core_tools_acc": 53.38,
+          "cand_core_tools_acc": 57.71,
+          "diff_pp": 4.33
+        },
+        "G5": {
+          "pass": false,
+          "base_missed_clarify_pct": 1.91,
+          "cand_missed_clarify_pct": 5.1
+        },
+        "G6": {
+          "pass": true
+        },
+        "G7": {
+          "pass": true,
+          "base_zero_hit_tools": 0,
+          "cand_zero_hit_tools": 0
+        },
+        "G8": {
+          "pass": true,
+          "cand_valid_json_pct": 100.0,
+          "json_subgate_pass": true
+        },
+        "G9": {
+          "pass": true
+        },
+        "G10": {
+          "pass": true,
+          "base_balanced_acc": 44.78,
+          "cand_balanced_acc": 61.81,
+          "diff_pp": 17.03
+        }
+      }
     }
   },
   "intervention_comparisons": {
@@ -925,6 +983,61 @@
           "base_balanced_acc": 61.03,
           "cand_balanced_acc": 69.28,
           "diff_pp": 8.25
+        }
+      }
+    },
+    "paren_repair_retry_lfm3_vs_lfm3": {
+      "base_dus": 87.03,
+      "cand_dus": 87.03,
+      "gates_passed": 10,
+      "gates_total": 10,
+      "failed_gates": [],
+      "gates": {
+        "G1": {
+          "pass": true
+        },
+        "G2": {
+          "pass": true,
+          "base_fc_dus_pct": 1.87,
+          "cand_fc_dus_pct": 2.53
+        },
+        "G3": {
+          "pass": true,
+          "base_fc_core_pct": 1.5,
+          "cand_fc_core_pct": 1.74
+        },
+        "G4": {
+          "pass": true,
+          "base_core_tools_acc": 57.68,
+          "cand_core_tools_acc": 57.71,
+          "diff_pp": 0.03
+        },
+        "G5": {
+          "pass": true,
+          "base_missed_clarify_pct": 5.1,
+          "cand_missed_clarify_pct": 5.1
+        },
+        "G6": {
+          "pass": true
+        },
+        "G7": {
+          "pass": true,
+          "base_zero_hit_tools": 0,
+          "cand_zero_hit_tools": 0
+        },
+        "G8": {
+          "pass": true,
+          "cand_valid_json_pct": 100.0,
+          "json_subgate_pass": true
+        },
+        "G9": {
+          "pass": true
+        },
+        "G10": {
+          "pass": true,
+          "base_balanced_acc": 61.05,
+          "cand_balanced_acc": 61.81,
+          "diff_pp": 0.77
         }
       }
     }

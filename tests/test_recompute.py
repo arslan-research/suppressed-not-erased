@@ -13,8 +13,11 @@ from __future__ import annotations
 
 import ast
 import csv
+import json
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -51,7 +54,25 @@ class TestRecomputePaperNumbers(unittest.TestCase):
             msg=f"Found {n_mismatch} mismatches: {mismatches[:10]}",
         )
         self.assertEqual(len(checks), n_match)
-        self.assertGreaterEqual(n_match, 2000)
+        self.assertEqual(n_match, 2389)
+
+    def test_deliberately_altered_expected_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp_root = Path(tmp_str)
+            (tmp_root / "data").symlink_to(REPO_ROOT / "data", target_is_directory=True)
+            exp_dir = tmp_root / "expected"
+            exp_dir.mkdir(parents=True, exist_ok=True)
+            exp_obj = json.loads((REPO_ROOT / "expected" / "paper_numbers.json").read_text("utf-8"))
+            exp_obj["table2_main_results"]["LFM3-1.7B+Recovery"]["all_10155_tol"] = 99.99
+            (exp_dir / "paper_numbers.json").write_text(json.dumps(exp_obj), encoding="utf-8")
+
+            checks, _n_match, n_mismatch = RC.recompute_all(tmp_root)
+            self.assertGreaterEqual(n_mismatch, 1)
+            mismatched = [c for c in checks if c["status"] == "MISMATCH"]
+            self.assertTrue(
+                any(c["metric"] == "table2.LFM3-1.7B+Recovery.all_10155_tol" for c in mismatched),
+                msg=f"Expected perturbed metric to fail, got {[c['metric'] for c in mismatched]}",
+            )
 
 
 class TestDataSchemaIntegrity(unittest.TestCase):
@@ -71,7 +92,7 @@ class TestDataSchemaIntegrity(unittest.TestCase):
                 self.assertIn(r[flag], ("0", "1"))
 
         rec_files = sorted((REPO_ROOT / "data" / "records").glob("*.csv"))
-        self.assertEqual(len(rec_files), 12)
+        self.assertEqual(len(rec_files), 13)
         for rf in rec_files:
             with open(rf, encoding="utf-8", newline="") as fh:
                 rows = list(csv.DictReader(fh))
@@ -108,10 +129,88 @@ class TestAnalysesSchema(unittest.TestCase):
 
     def test_interventions_and_judge_tables(self) -> None:
         s5 = self._rows("s5_interventions.csv")
-        self.assertEqual(len({r["intervention_id"] for r in s5}), 14)
+        self.assertEqual(len({r["intervention_id"] for r in s5}), 15)
         self.assertTrue(all(r["base_ok"] in ("0", "1") and r["cand_ok"] in ("0", "1") for r in s5))
         yj = self._rows("yargic_verdicts.csv")
         self.assertTrue(all(r["verdict"] in ("0", "1") and r["judge"] in ("luna", "haiku") for r in yj))
+
+    def test_v4_analyses_and_summary_schemas(self) -> None:
+        a4 = self._rows("a4_natural1000.csv")
+        self.assertEqual(len(a4), 1000)
+        for pfx in ("zs_FunctionGemma-270M", "c2_LFM3-1.7B-v3"):
+            for sfx in ("_strict", "_tol", "_fc", "_json_ok", "_schema_ok"):
+                self.assertIn(f"{pfx}{sfx}", a4[0])
+                self.assertTrue(all(r[f"{pfx}{sfx}"] in ("0", "1") for r in a4))
+
+        a3 = self._rows("a3_tool_vs_cot_688.csv")
+        self.assertEqual(len(a3), 688)
+        for col in (
+            "zs_FunctionGemma-270M_tol",
+            "zs_FunctionGemma-270M_strict",
+            "cot_FunctionGemma-270M_ok",
+            "cot_FunctionGemma-270M_ok1pct",
+            "cot_FunctionGemma-270M_trunc",
+            "cot_LFM3-1.7B-2048-t4_ok",
+            "cot_LFM3-1.7B-2048-t4_ok1pct",
+            "cot_LFM3-1.7B-2048-t4_trunc",
+        ):
+            self.assertIn(col, a3[0])
+            self.assertTrue(all(r[col] in ("0", "1") for r in a3))
+
+        wm197 = self._rows("a3_wm197_cot_modes.csv")
+        self.assertEqual(len(wm197), 197)
+        for m in ("Qwen3.5-2B", "Qwen3.5-0.8B", "MiniCPM5-1B-Q4"):
+            for sfx in (
+                "_base_cot_ok",
+                "_base_above_med",
+                "_sft_closed_ok",
+                "_sft_think_ok",
+                "_sft_think_unclosed",
+                "_sft_tool_ok",
+            ):
+                self.assertIn(f"{m}{sfx}", wm197[0])
+                self.assertTrue(all(r[f"{m}{sfx}"] in ("0", "1") for r in wm197))
+        for sfx in ("_sft_closed_ok", "_sft_think_ok", "_sft_think_unclosed", "_sft_tool_ok"):
+            self.assertIn(f"MiniCPM5-1B-Q5{sfx}", wm197[0])
+            self.assertTrue(all(r[f"MiniCPM5-1B-Q5{sfx}"] in ("0", "1") for r in wm197))
+
+        wm461 = self._rows("a3_wm461_cot_modes.csv")
+        self.assertEqual(len(wm461), 461)
+        self.assertEqual([r["item_id"] for r in wm461], [r["item_id"] for r in a3 if r["regime"] == "word_math"])
+        for m in ("MiniCPM5-2B", "LFM3-1.7B"):
+            for sfx in ("_base_cot_ok", "_base_above_med", "_sft_closed_ok", "_sft_think_ok", "_sft_think_unclosed", "_sft_tool_ok"):
+                self.assertIn(f"{m}{sfx}", wm461[0])
+                self.assertTrue(all(r[f"{m}{sfx}"] in ("0", "1") for r in wm461))
+
+        ret = self._rows("s5_lfm3_recovery_retries.csv")
+        self.assertEqual(len(ret), 101)
+        self.assertTrue(all(r["gold_action"] in ("clarify", "tool_call") for r in ret))
+        for col in ("base_ok", "cand_ok", "verbatim_repeat", "false_clarify_flip"):
+            self.assertTrue(all(r[col] in ("0", "1") for r in ret))
+
+        b2 = json.loads((REPO_ROOT / "data" / "summary" / "b2_latency_memory.json").read_text("utf-8"))
+        mac = b2["apple_silicon_metal_single_slot"]
+        for lm in (
+            "MiniCPM5-2B",
+            "LFM3-1.7B",
+            "Qwen3.5-2B",
+            "LFM3-1.7B-v3",
+            "Qwen3.5-0.8B",
+            "MiniCPM5-1B-Q5",
+            "MiniCPM5-1B-Q4",
+            "FunctionGemma-270M",
+            "Qwen3.5-9B",
+        ):
+            self.assertIsNotNone(mac[lm]["peak_physical_footprint_n20_gb"])
+            self.assertEqual(mac[lm]["swaps_n20"], 0)
+        self.assertIn("LFM3-1.7B+Recovery", mac)
+        self.assertTrue(b2["t4_gpu_matched_688"]["LFM3-1.7B_vs_CoT-2048"]["t4_latency_measured"])
+        self.assertIn("q5_export_parity", b2)
+        self.assertIn("wm461_cot_latency_tokens", b2)
+
+        gates = json.loads((REPO_ROOT / "data" / "summary" / "dus_gates.json").read_text("utf-8"))
+        self.assertIn("LFM3-1.7B+Recovery", gates["vs_v3_reference"])
+        self.assertIn("paren_repair_retry_lfm3_vs_lfm3", gates["intervention_comparisons"])
 
 
 class TestStatsLibPrimitives(unittest.TestCase):
@@ -140,6 +239,10 @@ class TestStatsLibPrimitives(unittest.TestCase):
         self.assertAlmostEqual(hi, 59.62, places=2)
         self.assertEqual(SL.cohens_kappa([1, 0, 1, 0], [1, 0, 1, 0]), 1.0)
 
+    def test_fisher_exact_2x2(self) -> None:
+        self.assertEqual(SL.fisher_exact_2x2(0, 0, 0, 0), 1.0)
+        self.assertAlmostEqual(SL.fisher_exact_2x2(27, 46, 13, 78), 0.0009558353870537232, places=12)
+
 
 class TestStandaloneImportIsolation(unittest.TestCase):
     def test_no_external_project_imports(self) -> None:
@@ -156,8 +259,10 @@ class TestStandaloneImportIsolation(unittest.TestCase):
             "numpy",
             "pathlib",
             "re",
+            "shutil",
             "stats",
             "sys",
+            "tempfile",
             "typing",
             "unittest",
         }

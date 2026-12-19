@@ -397,3 +397,22 @@ def pairwise_dus_matrix(
         row["p_holm"] = h_map[row["key"]]
         row["q_bh"] = bh_map[row["key"]]
     return pairs
+
+
+def fisher_exact_2x2(a: int, b: int, c: int, d: int) -> float:
+    """Exact two-sided Fisher test for a 2x2 contingency table [[a, b], [c, d]]."""
+    if min(a, b, c, d) < 0:
+        raise ValueError(f"Contingency counts must be non-negative: {(a, b, c, d)}")
+    n = a + b + c + d
+    if n == 0:
+        return 1.0
+    r1 = a + b
+    c1 = a + c
+    denom = math.comb(n, c1)
+    p0 = Fraction(math.comb(r1, a) * math.comb(n - r1, c), denom)
+    p_sum = Fraction(0)
+    for x in range(max(0, c1 - (n - r1)), min(r1, c1) + 1):
+        px = Fraction(math.comb(r1, x) * math.comb(n - r1, c1 - x), denom)
+        if px <= p0:
+            p_sum += px
+    return min(1.0, float(p_sum))

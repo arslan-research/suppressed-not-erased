@@ -372,15 +372,15 @@ def build_figures(out_dir: Path, repo_root: Path = REPO_ROOT) -> list[Path]:
     svg7.text(238, 265, "Warm Single-Slot E2E p50 Latency (log scale, s)", size=9.5)
     written.append(svg7.save(out_dir / "fig7_mac_metal_pareto.svg"))
 
-    # --- Figure 8: Forest plot of 13 staged interventions + 1 exploratory arm ---
+    # --- Figure 8: Forest plot of 14 staged interventions + 1 exploratory arm ---
     by_iv: dict[str, list[dict[str, str]]] = defaultdict(list)
     for r in s5:
         by_iv[r["intervention_id"]].append(r)
     iv_order = list(by_iv.keys())
-    svg8 = SvgCanvas(720, 360)
-    svg8.text(360, 22, "All 13 Staged Inference Interventions + 1 Exploratory Arm (pp, 95% CI)", size=11, weight="bold")
+    svg8 = SvgCanvas(720, 380)
+    svg8.text(360, 22, "All 14 Staged Inference Interventions + 1 Exploratory Arm (pp, 95% CI)", size=11, weight="bold")
     x_zero = 220.0 + (0.0 - (-14.0)) / (18.0 - (-14.0)) * 360.0
-    svg8.line(x_zero, 36, x_zero, 330, stroke="#475569", sw=1.0, dash="4,3")
+    svg8.line(x_zero, 36, x_zero, 355, stroke="#475569", sw=1.0, dash="4,3")
     for idx_i, iv_id in enumerate(iv_order):
         ry = 48 + idx_i * 20
         rows_iv = by_iv[iv_id]
@@ -391,7 +391,7 @@ def build_figures(out_dir: Path, repo_root: Path = REPO_ROOT) -> list[Path]:
         br = sum(c == 0 and b == 1 for b, c in zip(b_v, c_v))
         col = (
             "#007A53"
-            if iv_id in ("1b_q5km_mixed", "paren_repair_one_retry")
+            if iv_id in ("1b_q5km_mixed", "paren_repair_one_retry", "paren_repair_retry_lfm3")
             else ("#6B7280" if iv_id.endswith("_expl") else "#B83A3A")
         )
         svg8.text(210, ry + 3, iv_id, size=8.5, anchor="end", fill=col, weight="bold" if col == "#007A53" else "normal")

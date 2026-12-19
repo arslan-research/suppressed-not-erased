@@ -114,15 +114,18 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
     manifest = _read_csv(data_dir / "manifest.csv")
     manifest_by_id = {r["item_id"]: r for r in manifest}
 
-    all_models_12 = PRIMARY_11_MODELS + ["MiniCPM5-2B+Recovery"]
+    all_models_13 = PRIMARY_11_MODELS + ["MiniCPM5-2B+Recovery", "LFM3-1.7B+Recovery"]
     records: dict[str, dict[str, dict[str, str]]] = {}
     tol_by_model: dict[str, dict[str, int]] = {}
     str_by_model: dict[str, dict[str, int]] = {}
-    for m in all_models_12:
+    for m in all_models_13:
         m_rows = _read_csv(data_dir / "records" / f"{m}.csv")
         records[m] = {r["item_id"]: r for r in m_rows}
         tol_by_model[m] = {r["item_id"]: int(r["tolerant"]) for r in m_rows}
         str_by_model[m] = {r["item_id"]: int(r["strict"]) for r in m_rows}
+
+    b2_summary = json.loads((data_dir / "summary" / "b2_latency_memory.json").read_text("utf-8"))
+    dus_gates = json.loads((data_dir / "summary" / "dus_gates.json").read_text("utf-8"))
 
     checks: list[dict[str, Any]] = []
 
@@ -258,9 +261,19 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
         me_rec["unseen_core_strict"],
     )
     check(
+        f"table2.{m_rec}.template_disjoint_tol",
+        _acc([tol_by_model[m_rec][r["item_id"]] for r in td_rows]),
+        me_rec["template_disjoint_tol"],
+    )
+    check(
         f"table2.{m_rec}.decontam_core_tol",
         _acc([tol_by_model[m_rec][r["item_id"]] for r in c4_rows]),
         me_rec["decontam_core_tol"],
+    )
+    check(
+        f"table2.{m_rec}.public_nonllm_tol",
+        _acc([tol_by_model[m_rec][r["item_id"]] for r in pub_rows]),
+        me_rec["public_nonllm_tol"],
     )
     check(
         f"table2.{m_rec}.seen_heldout_tol",
@@ -273,6 +286,86 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
         me_rec["all_10155_tol"],
     )
     check(f"table2.{m_rec}.dus", dus_summary_12[m_rec]["dus"], me_rec["dus"])
+
+    # LFM3-1.7B+Recovery row in Table 2 + recovery head-to-head
+    m_lrec = "LFM3-1.7B+Recovery"
+    me_lrec = t2_exp[m_lrec]
+    uc_lrec_vec = [tol_by_model[m_lrec][r["item_id"]] for r in uc_rows]
+    uc_lbase_vec = uc_scores_11["LFM3-1.7B"]
+    uc_mrec_vec = [tol_by_model[m_rec][r["item_id"]] for r in uc_rows]
+    _, uc_rec_draws, uc_rec_ci95 = SL.natural_cluster_draws(
+        uc_cids, {m_rec: uc_mrec_vec, m_lrec: uc_lrec_vec}, n_boot=b_uc, seed=seed
+    )
+    check(f"table2.{m_lrec}.unseen_core_tol", _acc(uc_lrec_vec), me_lrec["unseen_core_tol"])
+    check(
+        f"table2.{m_lrec}.unseen_core_delta_pp",
+        round(100.0 * (sum(uc_lrec_vec) - sum(uc_lbase_vec)) / len(uc_rows), 2),
+        me_lrec["unseen_core_delta_pp"],
+    )
+    check(
+        f"table2.{m_lrec}.unseen_core_p_mcnemar",
+        SL.mcnemar_exact(
+            sum(a == 1 and b == 0 for a, b in zip(uc_lrec_vec, uc_lbase_vec)),
+            sum(a == 0 and b == 1 for a, b in zip(uc_lrec_vec, uc_lbase_vec)),
+        ),
+        me_lrec["unseen_core_p_mcnemar"],
+    )
+    check(f"table2.{m_lrec}.unseen_core_ci95", uc_rec_ci95[m_lrec], me_lrec["unseen_core_ci95"])
+    check(
+        f"table2.{m_lrec}.unseen_core_strict",
+        _acc([str_by_model[m_lrec][r["item_id"]] for r in uc_rows]),
+        me_lrec["unseen_core_strict"],
+    )
+    check(
+        f"table2.{m_lrec}.template_disjoint_tol",
+        _acc([tol_by_model[m_lrec][r["item_id"]] for r in td_rows]),
+        me_lrec["template_disjoint_tol"],
+    )
+    check(
+        f"table2.{m_lrec}.decontam_core_tol",
+        _acc([tol_by_model[m_lrec][r["item_id"]] for r in c4_rows]),
+        me_lrec["decontam_core_tol"],
+    )
+    check(
+        f"table2.{m_lrec}.public_nonllm_tol",
+        _acc([tol_by_model[m_lrec][r["item_id"]] for r in pub_rows]),
+        me_lrec["public_nonllm_tol"],
+    )
+    check(
+        f"table2.{m_lrec}.seen_heldout_tol",
+        _acc([tol_by_model[m_lrec][r["item_id"]] for r in sh_rows]),
+        me_lrec["seen_heldout_tol"],
+    )
+    check(
+        f"table2.{m_lrec}.all_10155_tol",
+        _acc([tol_by_model[m_lrec][r["item_id"]] for r in manifest]),
+        me_lrec["all_10155_tol"],
+    )
+    check(
+        f"table2.{m_lrec}.all_10155_strict",
+        _acc([str_by_model[m_lrec][r["item_id"]] for r in manifest]),
+        me_lrec["all_10155_strict"],
+    )
+    check(f"table2.{m_lrec}.dus", dus_summary_12[m_lrec]["dus"], me_lrec["dus"])
+
+    h2h_exp = expected["recovery_head_to_head_unseen_core"]["MiniCPM5-2B+Recovery_vs_LFM3-1.7B+Recovery"]
+    h2h_pw = SL.pairwise_binary_matrix(
+        {m_rec: uc_mrec_vec, m_lrec: uc_lrec_vec},
+        [m_rec, m_lrec],
+        cluster_draws=uc_rec_draws,
+        n_boot_item=b_item,
+        n_boot_cluster=b_uc,
+        seed=seed,
+    )[0]
+    check("recovery_h2h.unseen_core.diff_pp", h2h_pw["diff_pp"], h2h_exp["diff_pp"])
+    check("recovery_h2h.unseen_core.a_only", h2h_pw["a_only"], h2h_exp["a_only"])
+    check("recovery_h2h.unseen_core.b_only", h2h_pw["b_only"], h2h_exp["b_only"])
+    check("recovery_h2h.unseen_core.p_mcnemar", h2h_pw["p_mcnemar"], h2h_exp["p_mcnemar"])
+    check(
+        "recovery_h2h.unseen_core.cluster_3109_p_boot",
+        round(h2h_pw["p_cluster_boot"], 3),
+        h2h_exp["cluster_3109_p_boot"],
+    )
 
     # ------------------------------------------------------------------
     # 3. A1 Pairwise McNemar & 3,109-cluster bootstrap + A2 Pairwise DUS
@@ -425,6 +518,7 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
         "Qwen3.5-0.8B": ("Qwen3.5-0.8B", "Qwen3.5-0.8B"),
         "MiniCPM5-1B-Q5": ("MiniCPM5-1B", "MiniCPM5-1B"),
         "MiniCPM5-1B-Q4": ("MiniCPM5-1B", "MiniCPM5-1B"),
+        "FunctionGemma-270M": ("FunctionGemma-270M", "FunctionGemma-270M"),
         "Qwen3.5-9B": ("Qwen3.5-9B", None),
         "Gemma-4-31B": ("Gemma-4-31B", None),
     }
@@ -496,6 +590,18 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
                 _acc([int(r[f"zs_{zs_fam}_tol"]) for r in a3_word]),
                 me["word_zeroshot_tool_tol"],
             )
+        if "cot_trunc_pct" in me:
+            check(
+                f"table3a.{m_name}.cot_trunc_pct",
+                _acc([int(r[f"cot_{cot_fam}_trunc"]) for r in a3_rows]),
+                me["cot_trunc_pct"],
+            )
+        if "cot_mean_tokens" in me:
+            check(
+                f"table3a.{m_name}.cot_mean_tokens",
+                b2_summary["apple_silicon_fg270m_cot688"]["cot_mean_tokens"],
+                me["cot_mean_tokens"],
+            )
 
     # Extended 2048-token CoT arms (LFM3-1.7B, MiniCPM5-2B, Qwen3.5-2B)
     for arm_key, tool_m, cot_fam, tag in (
@@ -557,6 +663,27 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
             _acc([int(r[f"cot_{cot_fam}-2048_trunc"]) for r in a3_dom]),
             me_2048["domain_trunc_pct_2048"],
         )
+        if "t4_full_all_cot_2048" in me_2048:
+            t4_col = f"cot_{cot_fam}-2048-t4"
+            check(f"table3a.{tag}.t4_full_all_cot_2048", _acc([int(r[f"{t4_col}_ok"]) for r in a3_rows]), me_2048["t4_full_all_cot_2048"])
+            check(f"table3a.{tag}.t4_full_domain_cot_2048", _acc([int(r[f"{t4_col}_ok"]) for r in a3_dom]), me_2048["t4_full_domain_cot_2048"])
+            check(f"table3a.{tag}.t4_full_domain_cot_2048_1pct", _acc([int(r[f"{t4_col}_ok1pct"]) for r in a3_dom]), me_2048["t4_full_domain_cot_2048_1pct"])
+            check(f"table3a.{tag}.t4_full_word_cot_2048", _acc([int(r[f"{t4_col}_ok"]) for r in a3_word]), me_2048["t4_full_word_cot_2048"])
+            check(f"table3a.{tag}.t4_full_trunc_pct", _acc([int(r[f"{t4_col}_trunc"]) for r in a3_rows]), me_2048["t4_full_trunc_pct"])
+            untrunc_match = sum(
+                int(r[f"{t4_col}_ok"]) == int(r[f"cot_{cot_fam}_ok"])
+                for r in a3_rows
+                if int(r[f"cot_{cot_fam}_trunc"]) == 0
+            )
+            check(f"table3a.{tag}.t4_untruncated_1024_score_match", untrunc_match, me_2048["t4_untruncated_1024_score_match"])
+            t4_b2 = b2_summary["t4_gpu_matched_688"][arm_key]
+            check(f"table3a.{tag}.t4_cot_e2e_p50_s", t4_b2["cot_2048_t4_e2e_p50_s"], me_2048["t4_cot_e2e_p50_s"])
+            check(f"table3a.{tag}.t4_cot_e2e_p95_s", t4_b2["cot_2048_t4_e2e_p95_s"], me_2048["t4_cot_e2e_p95_s"])
+            check(f"table3a.{tag}.t4_tool_e2e_p50_s", t4_b2["tool_e2e_p50_s"], me_2048["t4_tool_e2e_p50_s"])
+            check(f"table3a.{tag}.t4_tool_e2e_p95_s", t4_b2["tool_e2e_p95_s"], me_2048["t4_tool_e2e_p95_s"])
+            check(f"table3a.{tag}.t4_speedup_p50_x", round(t4_b2["cot_2048_t4_e2e_p50_s"] / t4_b2["tool_e2e_p50_s"], 2), me_2048["t4_speedup_p50_x"])
+            check(f"table3a.{tag}.t4_speedup_p95_x", round(t4_b2["cot_2048_t4_e2e_p95_s"] / t4_b2["tool_e2e_p95_s"], 2), me_2048["t4_speedup_p95_x"])
+            check(f"table3a.{tag}.t4_cot_mean_tokens", t4_b2["cot_2048_t4_mean_tokens"], me_2048["t4_cot_mean_tokens"])
 
     for ref_m, ref_exp in expected["table3_tool_only_refs_688"].items():
         check(
@@ -702,6 +829,96 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
         m60_exp["p_mcnemar"],
     )
 
+    def _check_extended_wm_suite(
+        prefix_tag: str,
+        rows: list[dict[str, str]],
+        exp_dict: dict[str, Any],
+        lat_dict: dict[str, Any],
+        specs: list[tuple[str, str, bool]],
+    ) -> None:
+        n_sub = len(rows)
+        for pub_m, base_src_m, has_base in specs:
+            b_ok = [int(r[f"{base_src_m}_base_cot_ok"]) for r in rows]
+            b_above = [int(r[f"{base_src_m}_base_above_med"]) for r in rows]
+            c_ok = [int(r[f"{pub_m}_sft_closed_ok"]) for r in rows]
+            t_ok = [int(r[f"{pub_m}_sft_think_ok"]) for r in rows]
+            t_unc = [int(r[f"{pub_m}_sft_think_unclosed"]) for r in rows]
+            tl_ok = [int(r[f"{pub_m}_sft_tool_ok"]) for r in rows]
+
+            arm_defs: list[tuple[str, list[int], list[int] | None, str | None, str | None, str | None]] = []
+            if has_base:
+                arm_defs.append((f"{pub_m}_base_cot", b_ok, None, f"{pub_m}_base_cot_nofb", f"{pub_m}_base_cot_trunc", f"{pub_m}_base_cot"))
+            arm_defs.extend(
+                [
+                    (f"{pub_m}_sft_closed_cot", c_ok, b_ok, f"{pub_m}_sft_closed_nofb", f"{pub_m}_sft_closed_trunc", f"{pub_m}_sft_closed_cot"),
+                    (f"{pub_m}_sft_think_cot", t_ok, b_ok, f"{pub_m}_sft_think_nofb", f"{pub_m}_sft_think_trunc", f"{pub_m}_sft_think_cot"),
+                    (f"{pub_m}_sft_tool", tl_ok, b_ok, None, None, None),
+                ]
+            )
+            for arm_key, vec, base_vec, nofb_c, trunc_c, lat_key in arm_defs:
+                ae = exp_dict[arm_key]
+                check(f"{prefix_tag}.{arm_key}.acc", _acc(vec), ae["acc"])
+                check(f"{prefix_tag}.{arm_key}.wilson_ci95", SL.wilson_ci(sum(vec), n_sub), ae["wilson_ci95"])
+                if nofb_c:
+                    check(f"{prefix_tag}.{arm_key}.no_fallback_acc", _acc([int(r[nofb_c]) for r in rows]), ae["no_fallback_acc"])
+                if trunc_c:
+                    check(f"{prefix_tag}.{arm_key}.trunc_pct", _acc([int(r[trunc_c]) for r in rows]), ae["trunc_pct"])
+                if base_vec is not None:
+                    check(f"{prefix_tag}.{arm_key}.delta_vs_base_pp", round(100.0 * (sum(vec) - sum(base_vec)) / n_sub, 2), ae["delta_vs_base_pp"])
+                    check(
+                        f"{prefix_tag}.{arm_key}.p_mcnemar_vs_base",
+                        SL.mcnemar_exact(sum(a == 1 and b == 0 for a, b in zip(vec, base_vec)), sum(a == 0 and b == 1 for a, b in zip(vec, base_vec))),
+                        ae["p_mcnemar_vs_base"],
+                    )
+                if lat_key is not None:
+                    check(f"{prefix_tag}.{arm_key}.mean_tokens", lat_dict[lat_key]["mean_tokens"], ae["mean_tokens"])
+                    check(f"{prefix_tag}.{arm_key}.median_seconds", lat_dict[lat_key]["median_seconds"], ae["median_seconds"])
+
+            te = exp_dict[f"{pub_m}_sft_think_cot"]
+            check(f"{prefix_tag}.{pub_m}_sft_think_cot.delta_vs_closed_pp", round(100.0 * (sum(t_ok) - sum(c_ok)) / n_sub, 2), te["delta_vs_closed_pp"])
+            check(
+                f"{prefix_tag}.{pub_m}_sft_think_cot.p_mcnemar_vs_closed",
+                SL.mcnemar_exact(sum(a == 1 and b == 0 for a, b in zip(t_ok, c_ok)), sum(a == 0 and b == 1 for a, b in zip(t_ok, c_ok))),
+                te["p_mcnemar_vs_closed"],
+            )
+            check(f"{prefix_tag}.{pub_m}_sft_think_cot.unclosed_think_pct", _acc(t_unc), te["unclosed_think_pct"])
+            sup_total = sum(1 for b, c in zip(b_ok, c_ok) if b == 1 and c == 0)
+            rescued = sum(1 for b, c, t in zip(b_ok, c_ok, t_ok) if b == 1 and c == 0 and t == 1)
+            check(f"{prefix_tag}.{pub_m}_sft_think_cot.suppressed_total", sup_total, te["suppressed_total"])
+            check(f"{prefix_tag}.{pub_m}_sft_think_cot.rescued_count", rescued, te["rescued_count"])
+            check(f"{prefix_tag}.{pub_m}_sft_think_cot.rescued_pct", round(100.0 * rescued / sup_total, 2), te["rescued_pct"])
+            hi_sup = sum(1 for b, c, hi in zip(b_ok, c_ok, b_above) if hi == 1 and b == 1 and c == 0)
+            hi_keep = sum(1 for b, c, hi in zip(b_ok, c_ok, b_above) if hi == 1 and b == 1 and c == 1)
+            lo_sup = sum(1 for b, c, hi in zip(b_ok, c_ok, b_above) if hi == 0 and b == 1 and c == 0)
+            lo_keep = sum(1 for b, c, hi in zip(b_ok, c_ok, b_above) if hi == 0 and b == 1 and c == 1)
+            check(
+                f"{prefix_tag}.{pub_m}_sft_think_cot.base_med_fisher_p",
+                SL.fisher_exact_2x2(hi_sup, hi_keep, lo_sup, lo_keep),
+                te["base_med_fisher_p"],
+            )
+
+    _check_extended_wm_suite(
+        "table3b",
+        wm_rows,
+        t3b_exp,
+        b2_summary["wm197_cot_latency_tokens"],
+        [
+            ("Qwen3.5-2B", "Qwen3.5-2B", True),
+            ("Qwen3.5-0.8B", "Qwen3.5-0.8B", True),
+            ("MiniCPM5-1B-Q4", "MiniCPM5-1B-Q4", True),
+            ("MiniCPM5-1B-Q5", "MiniCPM5-1B-Q4", False),
+        ],
+    )
+
+    wm461_rows = _read_csv(data_dir / "analyses" / "a3_wm461_cot_modes.csv")
+    _check_extended_wm_suite(
+        "table3b_wm461",
+        wm461_rows,
+        expected["table3_panel_b_wm461"],
+        b2_summary["wm461_cot_latency_tokens"],
+        [("MiniCPM5-2B", "MiniCPM5-2B", True), ("LFM3-1.7B", "LFM3-1.7B", True)],
+    )
+
     # ------------------------------------------------------------------
     # 7. Table 4 Panel A (Natural-1000 SFT & GBNF ablations + Dev-678 Quantization)
     # ------------------------------------------------------------------
@@ -717,6 +934,7 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
         "Qwen3.5-0.8B": "Qwen3.5-0.8B",
         "MiniCPM5-1B-Q5": "MiniCPM5-1B",
         "MiniCPM5-1B-Q4": "MiniCPM5-1B",
+        "FunctionGemma-270M": "FunctionGemma-270M",
     }
     quant_col_map = {
         "MiniCPM5-2B": ("MiniCPM5-2B_f16_ok", "MiniCPM5-2B_q4_ok"),
@@ -780,8 +998,13 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
                 me["delta_sft_tol_pp"],
             )
             check(f"table4a.{m_name}.base_fc_pct", _acc(z_fc), me["base_fc_pct"])
+            if "base_raw_json_pct" in me:
+                check(f"table4a.{m_name}.base_raw_json_pct", _acc([int(r[f"zs_{zf}_json_ok"]) for r in a4_rows]), me["base_raw_json_pct"])
+            if "base_schema_pct" in me:
+                check(f"table4a.{m_name}.base_schema_pct", _acc([int(r[f"zs_{zf}_schema_ok"]) for r in a4_rows]), me["base_schema_pct"])
 
         if "gbnf_off_tol_delta_pp" in me:
+            c2_str = [int(r[f"c2_{m_name}_strict"]) for r in a4_rows]
             c2_tol = [int(r[f"c2_{m_name}_tol"]) for r in a4_rows]
             c2_json = [int(r[f"c2_{m_name}_json_ok"]) for r in a4_rows]
             c2_sch = [int(r[f"c2_{m_name}_schema_ok"]) for r in a4_rows]
@@ -798,6 +1021,20 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
                 ),
                 me["gbnf_off_tol_p_mcnemar"],
             )
+            if "gbnf_off_strict_delta_pp" in me:
+                check(
+                    f"table4a.{m_name}.gbnf_off_strict_delta_pp",
+                    round(_acc(c2_str) - _acc(c1_str), 2),
+                    me["gbnf_off_strict_delta_pp"],
+                )
+                check(
+                    f"table4a.{m_name}.gbnf_off_strict_p_mcnemar",
+                    SL.mcnemar_exact(
+                        sum(on == 1 and off == 0 for on, off in zip(c1_str, c2_str)),
+                        sum(on == 0 and off == 1 for on, off in zip(c1_str, c2_str)),
+                    ),
+                    me["gbnf_off_strict_p_mcnemar"],
+                )
             check(f"table4a.{m_name}.gbnf_off_raw_json_pct", _acc(c2_json), me["gbnf_off_raw_json_pct"])
             check(f"table4a.{m_name}.gbnf_off_schema_pct", _acc(c2_sch), me["gbnf_off_schema_pct"])
 
@@ -919,8 +1156,8 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
         yj_map[(r["slice"], r["model"], r["item_id"])][r["judge"]] = int(r["verdict"])
 
     def _infer_gold_action(item_id: str) -> str:
-        # Derive reference action from the 12 models' scored action/error_code partition
-        for m_cand in all_models_12:
+        # Derive reference action from the 13 models' scored action/error_code partition
+        for m_cand in all_models_13:
             rr = records[m_cand][item_id]
             if int(rr["tolerant"]) == 1:
                 return rr["action"]
@@ -1003,6 +1240,78 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
         SL.cohens_kappa(ij_x, ij_y),
         ja_exp["clarify150_interjudge"]["kappa"],
     )
+
+    # ------------------------------------------------------------------
+    # 11. Table 10C LFM3-1.7B+Recovery Anatomy & DUS Gates
+    # ------------------------------------------------------------------
+    ret_rows = _read_csv(data_dir / "analyses" / "s5_lfm3_recovery_retries.csv")
+    ret_clar = [r for r in ret_rows if r["gold_action"] == "clarify"]
+    ret_tool = [r for r in ret_rows if r["gold_action"] == "tool_call"]
+    clar_fix = sum(1 for r in ret_clar if int(r["cand_ok"]) == 1 and int(r["base_ok"]) == 0)
+    tool_fix = sum(1 for r in ret_tool if int(r["cand_ok"]) == 1 and int(r["base_ok"]) == 0)
+    lrec_b2 = b2_summary["apple_silicon_metal_single_slot"]["LFM3-1.7B+Recovery"]
+    t10c_exp = expected["table10c_lfm3_recovery_anatomy"]
+    check("table10c.retries_total", len(ret_rows), t10c_exp["retries_total"])
+    check("table10c.retry_rate_18exams_pct", round(100.0 * len(ret_rows) / len(manifest), 2), t10c_exp["retry_rate_18exams_pct"])
+    check("table10c.retry_added_e2e_p50_s", lrec_b2["retry_added_e2e_p50_s"], t10c_exp["retry_added_e2e_p50_s"])
+    check("table10c.f6_paren_repairs_total", lrec_b2["f6_paren_repairs_total"], t10c_exp["f6_paren_repairs_total"])
+    check("table10c.f6_acc_fixes", lrec_b2["f6_acc_fixes"], t10c_exp["f6_acc_fixes"])
+    check("table10c.clarify_n", len(ret_clar), t10c_exp["clarify_n"])
+    check("table10c.clarify_fixed", clar_fix, t10c_exp["clarify_fixed"])
+    check("table10c.clarify_fix_pct", round(100.0 * clar_fix / len(ret_clar), 2), t10c_exp["clarify_fix_pct"])
+    check("table10c.tool_n", len(ret_tool), t10c_exp["tool_n"])
+    check("table10c.tool_fixed", tool_fix, t10c_exp["tool_fixed"])
+    check("table10c.tool_fix_pct", round(100.0 * tool_fix / len(ret_tool), 2), t10c_exp["tool_fix_pct"])
+    check("table10c.tool_repeats", sum(int(r["verbatim_repeat"]) for r in ret_tool), t10c_exp["tool_repeats"])
+    check("table10c.tool_false_clarify_flips", sum(int(r["false_clarify_flip"]) for r in ret_tool), t10c_exp["tool_false_clarify_flips"])
+    check("table10c.dus_gates_vs_lfm3_passed", dus_gates["intervention_comparisons"]["paren_repair_retry_lfm3_vs_lfm3"]["gates_passed"], t10c_exp["dus_gates_vs_lfm3_passed"])
+    check("table10c.dus_gates_vs_v3_failed", dus_gates["vs_v3_reference"]["LFM3-1.7B+Recovery"]["failed_gates"], t10c_exp["dus_gates_vs_v3_failed"])
+
+    # ------------------------------------------------------------------
+    # 12. Table 9 Physical Memory Footprints (9 local models)
+    # ------------------------------------------------------------------
+    t9_exp = expected["table9_physical_memory_gb"]
+    mac_meta = b2_summary["apple_silicon_metal_single_slot"]
+    local_9 = [
+        "MiniCPM5-2B",
+        "LFM3-1.7B",
+        "Qwen3.5-2B",
+        "LFM3-1.7B-v3",
+        "Qwen3.5-0.8B",
+        "MiniCPM5-1B-Q5",
+        "MiniCPM5-1B-Q4",
+        "FunctionGemma-270M",
+        "Qwen3.5-9B",
+    ]
+    fps_on_device: list[float] = []
+    all_zero_swaps = True
+    for lm in local_9:
+        entry = mac_meta[lm]
+        fp_gb = round(entry["peak_physical_footprint_n20_bytes"] / 1e9, 2)
+        check(f"table9.{lm}.peak_physical_footprint_gb", fp_gb, t9_exp[lm])
+        if lm != "Qwen3.5-9B":
+            fps_on_device.append(fp_gb)
+        if entry["swaps_n20"] != 0:
+            all_zero_swaps = False
+    check("table9.on_device_min_gb", min(fps_on_device), t9_exp["on_device_min_gb"])
+    check("table9.on_device_max_gb", max(fps_on_device), t9_exp["on_device_max_gb"])
+    check("table9.all_zero_swaps", all_zero_swaps, t9_exp["all_zero_swaps"])
+
+    # ------------------------------------------------------------------
+    # 13. MiniCPM5-1B-Q5 Export Parity Summary
+    # ------------------------------------------------------------------
+    q5_exp = expected["q5_export_parity"]
+    q5_b2 = b2_summary["q5_export_parity"]
+    for fld in (
+        "total_tensors",
+        "matching_tensor_types",
+        "differing_weight_tensors",
+        "max_abs_weight_diff",
+        "mac_parity_n",
+        "mac_parity_verbatim",
+        "mac_parity_score_match",
+    ):
+        check(f"q5_export_parity.{fld}", q5_b2[fld], q5_exp[fld])
 
     n_match = sum(1 for c in checks if c["status"] == "MATCH")
     n_mismatch = sum(1 for c in checks if c["status"] != "MATCH")
