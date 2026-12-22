@@ -1,0 +1,129 @@
+{
+  "note": "llama.cpp b12782 llama-server, Apple Silicon Metal, ctx 4096, n=20 tool-calling requests, /usr/bin/time -l, one run per cell. The macOS physical footprint leaves out memory-mapped weights; it includes them when the weights are loaded into memory.",
+  "settings": {
+    "default_mmap_prompt_cache": "default flags (weights memory-mapped, host prompt cache on); the setting of b2_latency_memory.json",
+    "mmap_no_prompt_cache": "--cache-ram 0",
+    "weights_loaded_no_prompt_cache": "--load-mode none --cache-ram 0"
+  },
+  "models": {
+    "MiniCPM5-2B": {
+      "default_mmap_prompt_cache": {
+        "peak_physical_footprint_gb": 1.67,
+        "max_rss_gb": 3.35,
+        "swaps": 0
+      },
+      "mmap_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.27,
+        "max_rss_gb": 1.97,
+        "swaps": 0
+      },
+      "weights_loaded_no_prompt_cache": {
+        "peak_physical_footprint_gb": 1.89,
+        "max_rss_gb": 1.97,
+        "swaps": 0
+      }
+    },
+    "LFM3-1.7B": {
+      "default_mmap_prompt_cache": {
+        "peak_physical_footprint_gb": 0.74,
+        "max_rss_gb": 2.01,
+        "swaps": 0
+      },
+      "mmap_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.19,
+        "max_rss_gb": 1.48,
+        "swaps": 0
+      },
+      "weights_loaded_no_prompt_cache": {
+        "peak_physical_footprint_gb": 1.68,
+        "max_rss_gb": 1.76,
+        "swaps": 0
+      }
+    },
+    "Qwen3.5-2B": {
+      "default_mmap_prompt_cache": {
+        "peak_physical_footprint_gb": 1.59,
+        "max_rss_gb": 2.97,
+        "swaps": 0
+      },
+      "mmap_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.25,
+        "max_rss_gb": 1.65,
+        "swaps": 0
+      },
+      "weights_loaded_no_prompt_cache": {
+        "peak_physical_footprint_gb": 1.99,
+        "max_rss_gb": 2.07,
+        "swaps": 0
+      }
+    },
+    "Qwen3.5-0.8B": {
+      "default_mmap_prompt_cache": {
+        "peak_physical_footprint_gb": 1.58,
+        "max_rss_gb": 2.2,
+        "swaps": 0
+      },
+      "mmap_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.24,
+        "max_rss_gb": 0.87,
+        "swaps": 0
+      },
+      "weights_loaded_no_prompt_cache": {
+        "peak_physical_footprint_gb": 1.0,
+        "max_rss_gb": 1.08,
+        "swaps": 0
+      }
+    },
+    "MiniCPM5-1B-Q5": {
+      "default_mmap_prompt_cache": {
+        "peak_physical_footprint_gb": 0.99,
+        "max_rss_gb": 1.87,
+        "swaps": 0
+      },
+      "mmap_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.19,
+        "max_rss_gb": 1.07,
+        "swaps": 0
+      },
+      "weights_loaded_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.99,
+        "max_rss_gb": 1.07,
+        "swaps": 0
+      }
+    },
+    "MiniCPM5-1B-Q4": {
+      "default_mmap_prompt_cache": {
+        "peak_physical_footprint_gb": 0.99,
+        "max_rss_gb": 1.79,
+        "swaps": 0
+      },
+      "mmap_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.19,
+        "max_rss_gb": 1.0,
+        "swaps": 0
+      },
+      "weights_loaded_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.92,
+        "max_rss_gb": 1.0,
+        "swaps": 0
+      }
+    },
+    "FunctionGemma-270M": {
+      "default_mmap_prompt_cache": {
+        "peak_physical_footprint_gb": 0.62,
+        "max_rss_gb": 0.92,
+        "swaps": 0
+      },
+      "mmap_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.16,
+        "max_rss_gb": 0.46,
+        "swaps": 0
+      },
+      "weights_loaded_no_prompt_cache": {
+        "peak_physical_footprint_gb": 0.59,
+        "max_rss_gb": 0.64,
+        "swaps": 0
+      }
+    }
+  }
+}

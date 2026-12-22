@@ -906,7 +906,7 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
             ("Qwen3.5-2B", "Qwen3.5-2B", True),
             ("Qwen3.5-0.8B", "Qwen3.5-0.8B", True),
             ("MiniCPM5-1B-Q4", "MiniCPM5-1B-Q4", True),
-            ("MiniCPM5-1B-Q5", "MiniCPM5-1B-Q4", False),
+            ("MiniCPM5-1B-Q5", "MiniCPM5-1B-Q5", False),
         ],
     )
 
@@ -918,6 +918,82 @@ def recompute_all(repo_root: Path = REPO_ROOT) -> tuple[list[dict[str, Any]], in
         b2_summary["wm461_cot_latency_tokens"],
         [("MiniCPM5-2B", "MiniCPM5-2B", True), ("LFM3-1.7B", "LFM3-1.7B", True)],
     )
+
+    # ------------------------------------------------------------------
+    # 6b. Untrained thinking-mode controls, Qwen 4,096-token arms, memory settings, post hoc Panel B
+    # ------------------------------------------------------------------
+    qwen4096_rows = _read_csv(data_dir / "analyses" / "a3_wm197_qwen_4096.csv")
+    ctl_exp = expected["thinking_controls"]
+    contrasts = (
+        ("base_think", "base_cot"),
+        ("sft_closed", "base_cot"),
+        ("sft_think", "base_cot"),
+        ("sft_think", "sft_closed"),
+        ("sft_think", "base_think"),
+    )
+    for suite_key, c_rows in (("wm197", wm_rows), ("wm461", wm461_rows), ("qwen4096", qwen4096_rows)):
+        for m, me in ctl_exp[suite_key].items():
+            tag = f"controls.{suite_key}.{m}"
+
+            def col(name: str) -> list[int]:
+                return [int(r[f"{m}_{name}"]) for r in c_rows]
+
+            for arm in ("base_cot", "base_think", "sft_closed", "sft_think"):
+                check(f"{tag}.{arm}.acc", _acc(col(f"{arm}_ok")), me[arm]["acc"])
+                check(f"{tag}.{arm}.no_fallback_acc", _acc(col(f"{arm}_nofb")), me[arm]["no_fallback_acc"])
+                check(f"{tag}.{arm}.trunc_pct", _acc(col(f"{arm}_trunc")), me[arm]["trunc_pct"])
+            unclosed, bt_ok = col("base_think_unclosed"), col("base_think_ok")
+            check(f"{tag}.base_think.unclosed_think_pct", _acc(unclosed), me["base_think"]["unclosed_think_pct"])
+            check(f"{tag}.base_think.n_closed", unclosed.count(0), me["base_think"]["n_closed"])
+            check(f"{tag}.base_think.ok_when_closed", sum(o for o, u in zip(bt_ok, unclosed) if not u), me["base_think"]["ok_when_closed"])
+            for x, y in contrasts:
+                xv, yv = col(f"{x}_ok"), col(f"{y}_ok")
+                fixed, broke = sum(a > b for a, b in zip(xv, yv)), sum(a < b for a, b in zip(xv, yv))
+                ce = me[f"{x}_vs_{y}"]
+                check(f"{tag}.{x}_vs_{y}.delta_pp", round(100.0 * (fixed - broke) / len(xv), 2), ce["delta_pp"])
+                check(f"{tag}.{x}_vs_{y}.p_mcnemar", SL.mcnemar_exact(fixed, broke), ce["p_mcnemar"])
+            if "neither_truncated" in me:
+                ne = me["neither_truncated"]
+                keep = [(b, f) for b, f, tb, tf in zip(col("base_think_ok"), col("sft_think_ok"), col("base_think_trunc"), col("sft_think_trunc")) if not tb and not tf]
+                gain, loss = sum(f > b for b, f in keep), sum(f < b for b, f in keep)
+                check(f"{tag}.neither_truncated.n", len(keep), ne["n"])
+                check(f"{tag}.neither_truncated.base_think_ok", sum(b for b, _ in keep), ne["base_think_ok"])
+                check(f"{tag}.neither_truncated.sft_think_ok", sum(f for _, f in keep), ne["sft_think_ok"])
+                check(f"{tag}.neither_truncated.p_mcnemar", SL.mcnemar_exact(gain, loss), ne["p_mcnemar"])
+            if "base_med_fisher_p" in me:
+                b_v, c_v, hi = col("base_cot_ok"), col("sft_closed_ok"), col("base_above_med")
+                cells = [sum(1 for b, c, h in zip(b_v, c_v, hi) if b and h == hh and c == cc) for hh, cc in ((1, 0), (1, 1), (0, 0), (0, 1))]
+                check(f"{tag}.base_med_table", cells, me["base_med_table"])
+                check(f"{tag}.base_med_fisher_p", round(SL.fisher_exact_2x2(*cells), 12), round(me["base_med_fisher_p"], 12))
+
+    mem = json.loads((data_dir / "summary" / "b3_memory_settings.json").read_text("utf-8"))["models"]
+    for m, by_setting in expected["memory_settings"].items():
+        for setting, v in by_setting.items():
+            check(f"memory.{m}.{setting}.footprint_gb", mem[m][setting]["peak_physical_footprint_gb"], v["peak_physical_footprint_gb"])
+
+    labels = _read_csv(data_dir / "analyses" / "posthoc_labels.csv")
+    cot688 = {r["item_id"]: r for r in _read_csv(data_dir / "analyses" / "a3_tool_vs_cot_688.csv")}
+    by_seed: dict[str, dict[str, str]] = defaultdict(dict)
+    for r in labels:
+        if r["gsmplus_seed"]:
+            by_seed[r["gsmplus_seed"]][r["gsmplus_perturbation"]] = r["item_id"]
+    steps = {r["item_id"]: int(r["cot688_gold_steps"]) for r in labels if r["cot688_gold_steps"]}
+    step_bins = {"1": lambda k: k == 1, "2": lambda k: k == 2, "3": lambda k: k == 3, "4+": lambda k: k >= 4}
+
+    def _paired(tag: str, pairs: list[tuple[int, int]], pe: dict[str, Any]) -> None:
+        fixed, broke = sum(a < b for a, b in pairs), sum(a > b for a, b in pairs)
+        check(f"{tag}.n", len(pairs), pe["n"])
+        check(f"{tag}.delta_pp", round(100.0 * (fixed - broke) / len(pairs), 2), pe["delta_pp"])
+        check(f"{tag}.p_mcnemar", SL.mcnemar_exact(fixed, broke), pe["p_mcnemar"])
+
+    for m, me in expected["posthoc_panel_b"].items():
+        tol = tol_by_model[m]
+        for pert, pe in me["perturbation"].items():
+            _paired(f"posthoc_b.{m}.{pert}", [(tol[v["seed"]], tol[v[pert]]) for v in by_seed.values() if "seed" in v and pert in v], pe)
+        cot = {i: int(cot688[i][f"cot_{m}_ok"]) for i in steps}
+        for name, pe in me["steps"].items():
+            _paired(f"posthoc_b.{m}.steps_{name}", [(cot[i], tol[i]) for i, k in steps.items() if step_bins[name](k)], pe)
+        check(f"posthoc_b.{m}.gap_spearman_p", round(SL.spearman_p(list(steps.values()), [tol[i] - cot[i] for i in steps]), 9), round(me["gap_spearman_p"], 9))
 
     # ------------------------------------------------------------------
     # 7. Table 4 Panel A (Natural-1000 SFT & GBNF ablations + Dev-678 Quantization)

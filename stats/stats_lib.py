@@ -416,3 +416,52 @@ def fisher_exact_2x2(a: int, b: int, c: int, d: int) -> float:
         if px <= p0:
             p_sum += px
     return min(1.0, float(p_sum))
+
+
+def _betainc(a: float, b: float, x: float) -> float:
+    """Regularised incomplete beta function (continued fraction, Lentz's method)."""
+    if x <= 0.0 or x >= 1.0:
+        return float(x >= 1.0)
+    if x > (a + 1.0) / (a + b + 2.0):
+        return 1.0 - _betainc(b, a, 1.0 - x)
+    front = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log1p(-x)) / a
+    c, d = 1.0, 1.0 / (1.0 - (a + b) * x / (a + 1.0))
+    h = d
+    for m in range(1, 500):
+        num = m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m))
+        d, c = 1.0 / (1.0 + num * d), 1.0 + num / c
+        h *= d * c
+        num = -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1))
+        d, c = 1.0 / (1.0 + num * d), 1.0 + num / c
+        h *= d * c
+        if abs(d * c - 1.0) < 1e-15:
+            break
+    return front * h
+
+
+def spearman_p(x: list[float], y: list[float]) -> float:
+    """Two-sided p-value of Spearman's rank correlation (average ranks, t approximation)."""
+
+    def ranks(v: list[float]) -> list[float]:
+        order = sorted(range(len(v)), key=v.__getitem__)
+        out = [0.0] * len(v)
+        i = 0
+        while i < len(v):
+            j = i
+            while j + 1 < len(v) and v[order[j + 1]] == v[order[i]]:
+                j += 1
+            for k in range(i, j + 1):
+                out[order[k]] = (i + j) / 2.0 + 1.0
+            i = j + 1
+        return out
+
+    rx, ry = ranks(x), ranks(y)
+    n = len(rx)
+    mean = (n + 1) / 2.0
+    sxy = sum((a - mean) * (b - mean) for a, b in zip(rx, ry))
+    rho = sxy / math.sqrt(sum((a - mean) ** 2 for a in rx) * sum((b - mean) ** 2 for b in ry))
+    df = n - 2
+    if abs(rho) >= 1.0 - 1e-12:
+        return 0.0
+    t2 = rho * rho * df / (1.0 - rho * rho)
+    return _betainc(df / 2.0, 0.5, df / (df + t2))

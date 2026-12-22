@@ -54,7 +54,7 @@ class TestRecomputePaperNumbers(unittest.TestCase):
             msg=f"Found {n_mismatch} mismatches: {mismatches[:10]}",
         )
         self.assertEqual(len(checks), n_match)
-        self.assertEqual(n_match, 2389)
+        self.assertEqual(n_match, 2811)
 
     def test_deliberately_altered_expected_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_str:
@@ -245,6 +245,24 @@ class TestStatsLibPrimitives(unittest.TestCase):
 
 
 class TestStandaloneImportIsolation(unittest.TestCase):
+    def test_v5_files_and_spearman(self) -> None:
+        data = REPO_ROOT / "data"
+        with (data / "analyses" / "a3_wm197_qwen_4096.csv").open(encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertEqual(len(rows), 197)
+        for m in ("Qwen3.5-2B", "Qwen3.5-0.8B"):
+            for arm in ("base_cot", "sft_closed", "sft_think", "base_think"):
+                self.assertLessEqual({r[f"{m}_{arm}_ok"] for r in rows}, {"0", "1"})
+        for name, n in (("a3_wm197_cot_modes.csv", 197), ("a3_wm461_cot_modes.csv", 461)):
+            with (data / "analyses" / name).open(encoding="utf-8") as fh:
+                rows = list(csv.DictReader(fh))
+            self.assertEqual(len(rows), n)
+            self.assertIn("LFM3-1.7B_base_think_unclosed", rows[0])
+        mem = json.loads((data / "summary" / "b3_memory_settings.json").read_text("utf-8"))
+        self.assertEqual(len(mem["models"]), 7)
+        self.assertLess(SL.spearman_p(list(range(20)), list(range(20))), 1e-6)
+        self.assertGreater(SL.spearman_p([1, 2, 3, 4, 5, 6], [3, 1, 6, 2, 5, 4]), 0.3)
+
     def test_no_external_project_imports(self) -> None:
         allowed_roots = {
             "__future__",
