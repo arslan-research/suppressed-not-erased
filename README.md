@@ -2,7 +2,7 @@
 
 **Author:** Kadir Sinan Arslan  
 **Preprint:** `arXiv:XXXX.XXXXX`  
-**Release:** v2.1 (see [`CHANGES_V5.md`](CHANGES_V5.md))
+**Release:** v2.2 (see [`CHANGES_V6.md`](CHANGES_V6.md))
 
 This repository accompanies the paper *"Suppressed, Not Erased? What Supervised Fine-Tuning Buys and Costs Small Tool-Calling Calculator Assistants"*. It provides the item-level evaluation records, split and cluster manifest, model-level runtime summaries, and standalone statistical code needed to recompute the accuracies, confidence intervals, paired hypothesis tests, error breakdowns, judge audits, and Daily Use Score (DUS) results in the paper's tables. A few descriptive figures in the text (output lengths, literal counts, solver error codes) need the withheld verbatim outputs and are not recomputed here.
 
@@ -16,7 +16,7 @@ This repository accompanies the paper *"Suppressed, Not Erased? What Supervised 
 - **`data/analyses/*.csv`** — Item-level binary (`0`/`1`) and categorical vectors for the paired Tool-vs.-CoT study (`688` items including `FunctionGemma-270M` zero-shot/CoT, the `2048`-token extended arms of the three 1.7B–2.5B models plus the full-688 T4 `LFM3-1.7B` CoT-2048 run, and the `60`-item Apple Silicon CoT slice), zero-shot Daily Use Score records of the three untrained base models (`952` items), template-seen `WM-197` closed-think vs. open-think CoT of the untrained and fine-tuned models and single-expression plan modes (`197` items across all five thinking-capable models including `MiniCPM5-1B` Q4/Q5), a `4,096`-token rerun of the `WM-197` CoT arms for `Qwen3.5-2B` and `Qwen3.5-0.8B`, unseen Word-Math `WM-461` closed-think vs. open-think CoT modes of the untrained and fine-tuned `MiniCPM5-2B` and `LFM3-1.7B` (`461` items), item labels for the post hoc perturbation and step-count analyses, `Natural-1000` SFT and grammar-constraint ablations (`1,000` items across both cells including `FunctionGemma-270M` zero-shot and `LFM3-1.7B-v3` GBNF-off), `Dev-678` quantization sensitivity (`678` items), all 14 staged inference interventions plus 1 exploratory arm (`s5_interventions.csv`) and the 101-item `LFM3-1.7B+Recovery` retry anatomy (`s5_lfm3_recovery_retries.csv`), and cross-family LLM-judge audit verdicts (`yargic_verdicts.csv`).
 - **`data/summary/*.json`** — Model-level summaries that cannot be represented as per-item binary vectors: single-slot Apple Silicon Metal (`n=20` peak physical footprints for all 9 local models, `n=97` warm latencies, and `MiniCPM5-1B-Q5` export parity) and T4 latency/memory profiles (`b2_latency_memory.json`), peak footprints of the seven v4 exports under three memory settings (`b3_memory_settings.json`), DUS regression gate inputs and verdicts (`dus_gates.json`), and top-8 linear selector recall curves (`a6_selector_recall.json`).
 - **`expected/paper_numbers.json`** — Reference values reported in the paper tables and text.
-- **`stats/` & `tests/`** — Self-contained Python statistical library (`stdlib + numpy` only), full verification runner (`stats/recompute.py`), standalone vector figure builder (`stats/figures.py`), and `unittest` suite (`tests/test_recompute.py`).
+- **`stats/` & `tests/`** — Self-contained Python statistical library (`stdlib + numpy` only), full verification runner (`stats/recompute.py`), the script that draws the paper's figures (`stats/figures.py`, needs `matplotlib`), and `unittest` suite (`tests/test_recompute.py`).
 
 ### Withheld Proprietary Components and Confidentiality Access
 Because the fine-tuned checkpoints power a deployed commercial calculator application, five production assets remain proprietary and are not included here:
@@ -34,7 +34,7 @@ In-house synthetic test prompts (`24.84%` of Unseen-Core) and verbatim model out
 
 ## Quick Start
 
-Only Python 3.10+ and `numpy` are required:
+Python 3.10+ and `numpy` are enough for every check; drawing the figures also needs `matplotlib` (`pip install matplotlib`):
 
 ```bash
 pip install -r requirements.txt
@@ -46,16 +46,22 @@ Recompute all 2,811 checked paper numbers (Tables 1–4 and the appendix tables,
 python stats/recompute.py
 ```
 
+Recompute the 127 values that are new in v2.2 (temporal items, tolerance and unit splits, truncation and answer-parser checks, all-items thinking check):
+
+```bash
+python stats/recompute_v22.py
+```
+
 Run the automated unit test suite:
 
 ```bash
 python -m unittest discover -v tests
 ```
 
-Optionally regenerate standalone vector SVG charts for all 7 empirical data figures in the paper (Figures 2–8; Figure 1 in the paper is a schematic system-flow diagram):
+Optionally redraw the paper's figures from the released records (Figures 2–9 are data figures, Figure 1 is a schematic). The PDFs come out at printed size:
 
 ```bash
-python stats/figures.py --out-dir /tmp/paper_figures
+python stats/figures.py --out-dir figures
 ```
 
 ---
@@ -133,6 +139,8 @@ Files cover `DeepSeek-V4.1-Flash`, `Gemma-4-31B`, `Qwen3.5-9B`, `MiniCPM5-2B`, `
 - **Untrained thinking arms (both files above):** `<model>_base_think_ok`, `_nofb`, `_trunc`, `_unclosed` give the untrained model with thinking enabled. In `a3_wm197_cot_modes.csv`, `MiniCPM5-1B-Q5_base_cot_*` is the untrained model at the same `Q5KM-mixed` precision, which replaces the Q4 baseline used for Q5 in earlier releases.
 - **`a3_wm197_qwen_4096.csv` (`197` rows):** the same indicators for the four CoT arms (`base_cot`, `sft_closed`, `sft_think`, `base_think`) of `Qwen3.5-2B` and `Qwen3.5-0.8B` with a `4,096`-token limit.
 - **`posthoc_labels.csv`:** item labels (GSM-Plus seed group and perturbation type, human equation steps) for Panel B of the post hoc diagnostics table.
+- **`tool_answers_1pct.csv` (`688` rows):** `item_id` and `tool_<model>_ok1pct` for the three 1.7B–2.5B models: whether the fine-tuned tool answer is right within 1% of the key.
+- **`tot_time_groups.csv` (`299` rows):** `item_id` and `group` of every ToT-Time item (`unseen_core`, `riddle`, `two_step`, `near_template`); the last three are outside Unseen-Core.
 - **`a4_natural1000.csv` (`1,000` rows):** `item_id`, `gold_action`, Cell 1 grammar-constrained (`c1_<model>_strict`, `c1_<model>_tol`, `c1_<model>_fc`), zero-shot base (`zs_<model>_*`, including `FunctionGemma-270M` with `_json_ok` and `_schema_ok`), and Cell 2 unconstrained (`c2_<model>_strict`, `c2_<model>_tol`, `c2_<model>_fc`, `c2_<model>_json_ok`, `c2_<model>_schema_ok`, including `LFM3-1.7B-v3`) binary indicators.
 - **`a5_quantization_dev678.csv` (`678` rows):** `item_id` (`478` `custom_dev` IDs + `200` opaque `valid-0001..0200` IDs), `in_f4_dev_478`, `is_tool_call`, and `F16` / `Q4KM-mixed` / `Q5KM-mixed` correctness and false-clarify indicators.
 - **`dus_zero_shot.csv` (`952` rows):** `item_id` of every unique Daily Use Score item and the `0`/`1` Tolerant correctness (`zs_<model>_tol`) of the untrained `MiniCPM5-2B`, `LFM3-1.7B` and `Qwen3.5-2B` base models (Q4_K_M, same system prompt and grammar as the SFT models), used for the zero-shot DUS rows and the SFT gain in the appendix.

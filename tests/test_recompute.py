@@ -290,10 +290,23 @@ class TestStandaloneImportIsolation(unittest.TestCase):
                 if isinstance(node, ast.Import):
                     for alias in node.names:
                         root_mod = alias.name.split(".")[0]
+                        if root_mod == "matplotlib" and py_file.name == "figures.py":  # drawing only; every check needs numpy alone
+                            continue
                         self.assertIn(root_mod, allowed_roots, msg=f"{py_file.name} imports {alias.name}")
                 elif isinstance(node, ast.ImportFrom) and node.module:
                     root_mod = node.module.split(".")[0]
+                    if root_mod == "matplotlib" and py_file.name == "figures.py":
+                        continue
                     self.assertIn(root_mod, allowed_roots, msg=f"{py_file.name} imports from {node.module}")
+
+
+class TestV22(unittest.TestCase):
+    def test_new_values_match_paper(self) -> None:
+        from stats import recompute_v22
+
+        checks = recompute_v22.run()
+        self.assertEqual(len(checks), 127)
+        self.assertEqual([c for c in checks if not c[3]], [])
 
 
 if __name__ == "__main__":
